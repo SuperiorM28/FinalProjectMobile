@@ -13,6 +13,25 @@ abstract final class CurrencyFormatter {
     return _rupiahFormat.format(amount);
   }
 
+  /// Mengubah angka menjadi format ringkas, contoh: `Rp 24,5 jt`, `Rp 3,2 jt`.
+  static String formatCompactRupiah(num amount) {
+    if (amount >= 1000000000) {
+      final val =
+          (amount / 1000000000).toStringAsFixed(1).replaceAll('.', ',');
+      final clean = val.endsWith(',0') ? val.substring(0, val.length - 2) : val;
+      return 'Rp $clean M';
+    } else if (amount >= 1000000) {
+      final val = (amount / 1000000).toStringAsFixed(1).replaceAll('.', ',');
+      final clean = val.endsWith(',0') ? val.substring(0, val.length - 2) : val;
+      return 'Rp $clean jt';
+    } else if (amount >= 1000) {
+      final val = (amount / 1000).toStringAsFixed(1).replaceAll('.', ',');
+      final clean = val.endsWith(',0') ? val.substring(0, val.length - 2) : val;
+      return 'Rp $clean rb';
+    }
+    return formatRupiah(amount);
+  }
+
   /// Mengurai teks angka (misalnya dari TextField) menjadi `int` bersih.
   /// Mengembalikan `null` jika tidak ada digit yang valid.
   static int? parseDigits(String rawInput) {

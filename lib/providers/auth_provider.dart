@@ -77,6 +77,22 @@ class AuthController extends AsyncNotifier<void> {
     return !state.hasError;
   }
 
+  Future<bool> updateProfile({
+    required String uid,
+    required String name,
+    String? phone,
+  }) async {
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() async {
+      await ref.read(authServiceProvider).updateUserProfile(
+            uid: uid,
+            name: name,
+            phone: phone,
+          );
+    });
+    return !state.hasError;
+  }
+
   Future<void> signOut() async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {

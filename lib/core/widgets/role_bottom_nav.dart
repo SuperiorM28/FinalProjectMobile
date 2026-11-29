@@ -36,13 +36,13 @@ class RoleBottomNav extends StatelessWidget {
     final destinations = _isOwner
         ? <NavigationDestination>[
             const NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard),
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
               label: 'Beranda',
             ),
             const NavigationDestination(
               icon: Icon(Icons.meeting_room_outlined),
-              selectedIcon: Icon(Icons.meeting_room),
+              selectedIcon: Icon(Icons.meeting_room_rounded),
               label: 'Kamar',
             ),
             NavigationDestination(
@@ -51,18 +51,18 @@ class RoleBottomNav extends StatelessWidget {
                 pendingBillsCount,
               ),
               selectedIcon: _withBadge(
-                const Icon(Icons.receipt_long),
+                const Icon(Icons.receipt_long_rounded),
                 pendingBillsCount,
               ),
               label: 'Tagihan',
             ),
             NavigationDestination(
               icon: _withBadge(
-                const Icon(Icons.report_problem_outlined),
+                const Icon(Icons.support_agent_outlined),
                 activeComplaintsCount,
               ),
               selectedIcon: _withBadge(
-                const Icon(Icons.report_problem),
+                const Icon(Icons.support_agent_rounded),
                 activeComplaintsCount,
               ),
               label: 'Keluhan',
@@ -71,7 +71,7 @@ class RoleBottomNav extends StatelessWidget {
         : <NavigationDestination>[
             const NavigationDestination(
               icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
+              selectedIcon: Icon(Icons.home_rounded),
               label: 'Beranda',
             ),
             NavigationDestination(
@@ -80,18 +80,18 @@ class RoleBottomNav extends StatelessWidget {
                 pendingBillsCount,
               ),
               selectedIcon: _withBadge(
-                const Icon(Icons.receipt_long),
+                const Icon(Icons.receipt_long_rounded),
                 pendingBillsCount,
               ),
               label: 'Tagihan',
             ),
             NavigationDestination(
               icon: _withBadge(
-                const Icon(Icons.build_circle_outlined),
+                const Icon(Icons.support_agent_outlined),
                 activeComplaintsCount,
               ),
               selectedIcon: _withBadge(
-                const Icon(Icons.build_circle),
+                const Icon(Icons.support_agent_rounded),
                 activeComplaintsCount,
               ),
               label: 'Keluhan',
@@ -100,10 +100,26 @@ class RoleBottomNav extends StatelessWidget {
 
     final safeIndex = currentIndex.clamp(0, destinations.length - 1);
 
-    return NavigationBar(
-      selectedIndex: safeIndex,
-      onDestinationSelected: onDestinationSelected,
-      destinations: destinations,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: Colors.black.withValues(alpha: 0.06),
+            width: 1,
+          ),
+        ),
+      ),
+      child: NavigationBar(
+        selectedIndex: safeIndex,
+        onDestinationSelected: onDestinationSelected,
+        destinations: destinations,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: const Color(0xFFDBEAFE),
+        height: 64,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      ),
     );
   }
 }
