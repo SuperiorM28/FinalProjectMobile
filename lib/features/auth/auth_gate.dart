@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,24 +9,108 @@ import '../../providers/auth_provider.dart';
 import '../owner/owner_home_screen.dart';
 import '../resident/resident_home_screen.dart';
 import 'login_screen.dart';
+import 'splash_screen.dart';
 
-/// Gerbang utama pengalihan layar berdasarkan sesi login dan peran pengguna (`pemilik` vs `penghuni`).
-class AuthGate extends ConsumerWidget {
+/// Gerbang utama pengalihan layar:
+/// Menampilkan [SplashScreen] ("KosKu.") di lapisan atas, lalu menghilangkan seluruh
+/// halaman splash secara serentak (teks + pendaran biru + latar putih menyatu)
+/// langsung menuju [LoginScreen], [OwnerHomeScreen], atau [ResidentHomeScreen].
+class AuthGate extends ConsumerStatefulWidget {
   const AuthGate({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends ConsumerState<AuthGate>
+    with SingleTickerProviderStateMixin {
+  bool _minHoldCompleted = false;
+  bool _splashDismissed = false;
+  bool _exitStarted = false;
+  Timer? _splashTimer;
+  late final AnimationController _exitController;
+  late final Animation<double> _exitOpacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _exitController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          setState(() => _splashDismissed = true);
+        }
+      });
+
+    _exitOpacity = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(
+        parent: _exitController,
+        curve: Curves.easeInOutCubic,
+      ),
+    );
+
+    final hasBootstrapError =
+        ref.read(firebaseBootstrapErrorProvider) != null;
+    if (hasBootstrapError) {
+      _minHoldCompleted = true;
+      _splashDismissed = true;
+    } else {
+      _splashTimer = Timer(const Duration(milliseconds: 3200), () {
+        if (!mounted) return;
+        setState(() => _minHoldCompleted = true);
+        _tryStartUnifiedExit();
+      });
+    }
+  }
+
+  void _tryStartUnifiedExit() {
+    if (_exitStarted || _splashDismissed || !_minHoldCompleted) return;
+
+    final authAsync = ref.read(authStateChangesProvider);
+    if (authAsync.isLoading) return;
+
+    final firebaseUser = authAsync.asData?.value;
+    if (firebaseUser != null) {
+      final profileAsync = ref.read(currentUserProfileProvider);
+      if (profileAsync.isLoading) return;
+    }
+
+    _exitStarted = true;
+    _exitController.forward();
+  }
+
+  @override
+  void dispose() {
+    _splashTimer?.cancel();
+    _exitController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final bootstrapError = ref.watch(firebaseBootstrapErrorProvider);
     if (bootstrapError != null) {
       return _FirebaseSetupNoticeScreen(message: bootstrapError);
     }
 
     final authAsync = ref.watch(authStateChangesProvider);
+    final profileAsync = ref.watch(currentUserProfileProvider);
 
-    return authAsync.when(
-      loading: () => const _CenteredLoadingScreen(
-        message: 'Memeriksa sesi pengguna...',
-      ),
+    // Apabila sesi & durasi minimum sudah siap, mulai transisi keluar serentak.
+    if (!_splashDismissed && _minHoldCompleted && !_exitStarted) {
+      final isAuthReady = !authAsync.isLoading;
+      final isProfileReady =
+          authAsync.asData?.value == null || !profileAsync.isLoading;
+      if (isAuthReady && isProfileReady) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _tryStartUnifiedExit();
+        });
+      }
+    }
+
+    final Widget destinationScreen = authAsync.when(
+      loading: () => const SizedBox.shrink(),
       error: (error, _) => _ErrorFallbackScreen(
         title: 'Gagal Memuat Sesi Autentikasi',
         message: error.toString(),
@@ -34,11 +120,8 @@ class AuthGate extends ConsumerWidget {
           return const LoginScreen();
         }
 
-        final profileAsync = ref.watch(currentUserProfileProvider);
         return profileAsync.when(
-          loading: () => const _CenteredLoadingScreen(
-            message: 'Memuat profil pengguna...',
-          ),
+          loading: () => const SizedBox.shrink(),
           error: (error, _) => _ErrorFallbackScreen(
             title: 'Gagal Memuat Profil Pengguna',
             message: error.toString(),
@@ -63,29 +146,45 @@ class AuthGate extends ConsumerWidget {
         );
       },
     );
-  }
-}
 
-class _CenteredLoadingScreen extends StatelessWidget {
-  const _CenteredLoadingScreen({required this.message});
-  final String message;
+    if (_splashDismissed) {
+      return destinationScreen;
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              style: const TextStyle(color: AppColors.textSecondary),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Halaman tujuan sudah siap penuh di bawah tanpa berkedip
+        destinationScreen,
+
+        // Seluruh halaman Splash dibungkus satu tekstur utuh (RepaintBoundary)
+        // dan diberi saveLayer Opacity tunggal sehingga teks + background blur
+        // menghilang 100% bersamaan.
+        IgnorePointer(
+          ignoring: _exitStarted,
+          child: AnimatedBuilder(
+            animation: _exitOpacity,
+            child: const RepaintBoundary(
+              child: SplashScreen(),
             ),
-          ],
+            builder: (context, splashSnapshot) {
+              final alpha = _exitOpacity.value;
+              if (alpha >= 0.999) {
+                return splashSnapshot!;
+              }
+              return ColorFiltered(
+                colorFilter: ColorFilter.matrix(<double>[
+                  1, 0, 0, 0, 0, // R
+                  0, 1, 0, 0, 0, // G
+                  0, 0, 1, 0, 0, // B
+                  0, 0, 0, alpha, 0, // Alpha seragam pada seluruh kanvas splash
+                ]),
+                child: splashSnapshot,
+              );
+            },
+          ),
         ),
-      ),
+      ],
     );
   }
 }
