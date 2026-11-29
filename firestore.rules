@@ -1,0 +1,154 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // FUNGSI BANTU AUTENTIKASI & PERAN (PEMILIK vs PENGHUNI)
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() && exists(userDocPath());
+    }
+
+    function currentUserData() {
+      return get(userDocPath()).data;
+    }
+
+    function isPemilik() {
+      return hasUserProfile() && currentUserData().role == 'pemilik';
+    }
+
+    function isPenghuni() {
+      return hasUserProfile() && currentUserData().role == 'penghuni';
+    }
+
+    // =========================================================================
+    // KOLEKSI USERS (`users/{userId}`)
+    // =========================================================================
+    match /users/{userId} {
+      // Pengguna dapat membaca profilnya sendiri; pemilik dapat membaca daftar penghuni.
+      allow read: if isSignedIn() && (request.auth.uid == userId || isPemilik());
+
+      // Pendaftaran akun baru: hanya untuk UID miliknya sendiri dengan role resmi.
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.role in ['pemilik', 'penghuni'];
+
+      // Pemilik dapat memperbarui relasi kamar penghuni (mis. saat mengosongkan kamar).
+      // Penghuni dapat memperbarui profil/relasi kamarnya tanpa mengubah `uid` atau `role`.
+      allow update: if isPemilik()
+        || (
+          isSignedIn()
+          && request.auth.uid == userId
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.role == resource.data.role
+        );
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // KOLEKSI ROOMS (`rooms/{roomId}`)
+    // =========================================================================
+    match /rooms/{roomId} {
+      // Pengguna terautentikasi dapat membaca info kamar (termasuk pencarian kode undangan).
+      allow read: if isSignedIn();
+
+      // Hanya pemilik yang dapat menambah atau menghapus data kamar dengan status resmi.
+      allow create: if isPemilik()
+        && request.resource.data.status in ['kosong', 'terisi', 'perbaikan'];
+
+      allow delete: if isPemilik();
+
+      // Pemilik bebas mengelola kamar.
+      // Penghuni hanya diizinkan mengklaim kamar yang berstatus `kosong` menjadi `terisi`
+      // atas nama dirinya sendiri tanpa mengubah nomor kamar atau harga sewa bulanan.
+      allow update: if (
+          isPemilik()
+          && request.resource.data.status in ['kosong', 'terisi', 'perbaikan']
+        )
+        || (
+          isPenghuni()
+          && resource.data.status == 'kosong'
+          && resource.data.tenantUid == null
+          && request.resource.data.status == 'terisi'
+          && request.resource.data.tenantUid == request.auth.uid
+          && request.resource.data.roomNumber == resource.data.roomNumber
+          && request.resource.data.monthlyPrice == resource.data.monthlyPrice
+        );
+    }
+
+    // =========================================================================
+    // KOLEKSI BILLS (`bills/{billId}`)
+    // =========================================================================
+    match /bills/{billId} {
+      // Pemilik membaca semua tagihan; penghuni hanya membaca tagihan miliknya.
+      allow read: if isPemilik()
+        || (isSignedIn() && resource.data.tenantUid == request.auth.uid);
+
+      // Hanya pemilik yang menerbitkan atau menghapus tagihan.
+      allow create: if isPemilik()
+        && request.resource.data.status in ['belum_bayar', 'menunggu_verifikasi', 'lunas'];
+
+      allow delete: if isPemilik();
+
+      // Pemilik memverifikasi status pembayaran (`lunas` / `belum_bayar`).
+      // Penghuni hanya dapat mengubah tagihan miliknya dari `belum_bayar`
+      // menjadi `menunggu_verifikasi` tanpa mengubah nominal, kamar, atau pemilik tagihan.
+      allow update: if (
+          isPemilik()
+          && request.resource.data.status in ['belum_bayar', 'menunggu_verifikasi', 'lunas']
+        )
+        || (
+          isPenghuni()
+          && resource.data.tenantUid == request.auth.uid
+          && resource.data.status == 'belum_bayar'
+          && request.resource.data.status == 'menunggu_verifikasi'
+          && request.resource.data.amount == resource.data.amount
+          && request.resource.data.roomId == resource.data.roomId
+          && request.resource.data.tenantUid == resource.data.tenantUid
+        );
+    }
+
+    // =========================================================================
+    // KOLEKSI COMPLAINTS (`complaints/{complaintId}`)
+    // =========================================================================
+    match /complaints/{complaintId} {
+      // Pemilik membaca semua keluhan; penghuni hanya membaca keluhan miliknya.
+      allow read: if isPemilik()
+        || (isSignedIn() && resource.data.tenantUid == request.auth.uid);
+
+      // Penghuni membuat keluhan baru dengan status awal wajib `menunggu`.
+      allow create: if isPenghuni()
+        && request.resource.data.tenantUid == request.auth.uid
+        && request.resource.data.status == 'menunggu'
+        && request.resource.data.urgency in ['rendah', 'sedang', 'tinggi', 'darurat'];
+
+      // Hanya pemilik yang memperbarui status penanganan (`menunggu`/`diproses`/`selesai`) atau menghapus.
+      allow update: if isPemilik()
+        && request.resource.data.status in ['menunggu', 'diproses', 'selesai'];
+
+      allow delete: if isPemilik();
+    }
+
+    // =========================================================================
+    // KOLEKSI ANNOUNCEMENTS (`announcements/{announcementId}`)
+    // =========================================================================
+    match /announcements/{announcementId} {
+      // Seluruh pengguna terautentikasi dapat membaca papan pengumuman kos.
+      allow read: if isSignedIn();
+
+      // Hanya pemilik kos yang dapat membuat, mengubah, atau menghapus pengumuman.
+      allow create, update, delete: if isPemilik();
+    }
+  }
+}

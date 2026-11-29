@@ -1,0 +1,25 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "kosku-520b9",
+          "appId": "1:412233971205:android:f9fd94a1b2bbb55b474e6c",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "kosku-520b9",
+          "configurations": {
+            "android": "1:412233971205:android:f9fd94a1b2bbb55b474e6c",
+            "web": "1:412233971205:web:6fe1972d05bab5c2474e6c"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "412233971205",
+    "project_id": "kosku-520b9",
+    "storage_bucket": "kosku-520b9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:412233971205:android:f9fd94a1b2bbb55b474e6c",
+        "android_client_info": {
+          "package_name": "id.kosku.app.kosku"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAuuz2meylaWw39xOcZsF27ibvwtoJ-BB4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
