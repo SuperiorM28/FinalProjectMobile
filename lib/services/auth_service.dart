@@ -122,6 +122,26 @@ class AuthService {
     }
   }
 
+  /// Memperbarui nama dan nomor telepon profil pengguna pada `users/{uid}`.
+  Future<void> updateUserProfile({
+    required String uid,
+    required String name,
+    String? phone,
+  }) async {
+    final cleanedName = name.trim();
+    final cleanedPhone = phone?.trim();
+    await _usersRef.doc(uid).update(<String, dynamic>{
+      'name': cleanedName,
+      'phone': (cleanedPhone == null || cleanedPhone.isEmpty)
+          ? null
+          : cleanedPhone,
+    });
+    final currentUser = _auth.currentUser;
+    if (currentUser != null && currentUser.uid == uid) {
+      await currentUser.updateDisplayName(cleanedName);
+    }
+  }
+
   /// Keluar dari sesi pengguna saat ini.
   Future<void> signOut() async {
     await _auth.signOut();
