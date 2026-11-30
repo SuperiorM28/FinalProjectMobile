@@ -196,13 +196,6 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
     final pendingBillsCount = ref.watch(ownerPendingBillsBadgeProvider);
     final activeComplaintsCount = ref.watch(ownerActiveComplaintsBadgeProvider);
 
-    const titles = <String>[
-      'Dashboard Pemilik',
-      'Manajemen Kamar',
-      'Tagihan Bulanan',
-      'Keluhan Penghuni',
-    ];
-
     final dashboardTab = _OwnerDashboardTab(
       owner: widget.owner,
       currentProperty: _selectedProperty,
@@ -223,6 +216,8 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
         onEditProfile: () =>
             showOwnerEditProfileDialog(context, ref, widget.owner),
         onOpenKosSwitcher: () => dashboardTab.openSelectKosSheet(context),
+        onOpenNotifications: () =>
+            dashboardTab.openNotificationsSheet(context, ref),
       ),
       OwnerBillsScreen(
         owner: widget.owner,
@@ -231,121 +226,18 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
         onEditProfile: () =>
             showOwnerEditProfileDialog(context, ref, widget.owner),
         onOpenKosSwitcher: () => dashboardTab.openSelectKosSheet(context),
+        onOpenNotifications: () =>
+            dashboardTab.openNotificationsSheet(context, ref),
       ),
-      SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => dashboardTab.openSelectKosSheet(context),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF2563EB),
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF2563EB)
-                                      .withValues(alpha: 0.22),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.home_work_rounded,
-                                color: Colors.white,
-                                size: 22,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        _selectedProperty.name,
-                                        style: const TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFF1E293B),
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 2),
-                                    const Icon(
-                                      Icons.keyboard_arrow_down_rounded,
-                                      size: 18,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFDBEAFE),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Text(
-                                        'Pemilik',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFF1D4ED8),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  titles[3],
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF64748B),
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  OwnerProfileMenuButton(
-                    owner: widget.owner,
-                    onEditProfile: () => showOwnerEditProfileDialog(
-                      context,
-                      ref,
-                      widget.owner,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Expanded(child: OwnerComplaintsScreen()),
-          ],
-        ),
+      OwnerComplaintsScreen(
+        owner: widget.owner,
+        kosName: _selectedProperty.name,
+        onNavigateTab: (index) => setState(() => _selectedTab = index),
+        onEditProfile: () =>
+            showOwnerEditProfileDialog(context, ref, widget.owner),
+        onOpenKosSwitcher: () => dashboardTab.openSelectKosSheet(context),
+        onOpenNotifications: () =>
+            dashboardTab.openNotificationsSheet(context, ref),
       ),
     ];
 
@@ -621,7 +513,7 @@ class _OwnerDashboardTab extends ConsumerWidget {
 
         // Lonceng Notifikasi dengan Red Dot
         IconButton(
-          onPressed: () => _showNotificationsSheet(context, ref),
+          onPressed: () => openNotificationsSheet(context, ref),
           tooltip: 'Notifikasi',
           icon: Stack(
             clipBehavior: Clip.none,
@@ -657,7 +549,7 @@ class _OwnerDashboardTab extends ConsumerWidget {
   }
 
   // Pop-up Bottom Sheet Notifikasi (Pembayaran & Keluhan)
-  void _showNotificationsSheet(BuildContext context, WidgetRef ref) {
+  void openNotificationsSheet(BuildContext context, WidgetRef ref) {
     final bills = ref.read(ownerBillsStreamProvider).asData?.value ?? const [];
     final complaints =
         ref.read(ownerComplaintsStreamProvider).asData?.value ?? const [];
