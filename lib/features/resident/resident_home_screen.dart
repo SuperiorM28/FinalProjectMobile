@@ -373,7 +373,10 @@ class _ResidentDashboardTab extends ConsumerWidget {
                 iconBg: ResidentPalette.softBlue,
                 title: 'Kontak Pemilik',
                 subtitle: 'WhatsApp Pengelola Kos',
-                onTap: () => showResidentOwnerContactDialog(context),
+                onTap: () => showResidentOwnerContactDialog(
+                  context,
+                  onNavigateToComplaints: () => onNavigateTab(2),
+                ),
               ),
             ),
             const SizedBox(width: 12),
