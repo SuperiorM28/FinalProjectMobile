@@ -25,11 +25,13 @@ class KosRoomTypeConfig {
     required this.name,
     required this.count,
     required this.price,
+    this.roomNumbers = '',
   });
 
   final String name;
   final int count;
   final int price;
+  final String roomNumbers;
 }
 
 /// Model representasi data properti kos pemilik.
@@ -96,9 +98,24 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
       bannerColor: Color(0xFF2563EB),
       imageAsset: 'assets/images/kost_griya_harmoni.jpg',
       roomTypes: [
-        KosRoomTypeConfig(name: 'Kamar Standard (AC, KM Luar)', count: 10, price: 1500000),
-        KosRoomTypeConfig(name: 'Kamar Deluxe (AC, KM Dalam)', count: 5, price: 2000000),
-        KosRoomTypeConfig(name: 'Kamar VIP (Balkon, Water Heater)', count: 3, price: 2500000),
+        KosRoomTypeConfig(
+          name: 'Kamar Standard (AC, KM Luar)',
+          count: 10,
+          price: 1500000,
+          roomNumbers: '101 - 110',
+        ),
+        KosRoomTypeConfig(
+          name: 'Kamar Deluxe (AC, KM Dalam)',
+          count: 5,
+          price: 2000000,
+          roomNumbers: '201 - 205',
+        ),
+        KosRoomTypeConfig(
+          name: 'Kamar VIP (Balkon, Water Heater)',
+          count: 3,
+          price: 2500000,
+          roomNumbers: '301 - 303',
+        ),
       ],
     ),
     const KosPropertyItem(
@@ -115,8 +132,18 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
       bannerColor: Color(0xFFEC4899),
       imageAsset: 'assets/images/kost_putri_melati.jpg',
       roomTypes: [
-        KosRoomTypeConfig(name: 'Kamar Standard Putri', count: 8, price: 1400000),
-        KosRoomTypeConfig(name: 'Kamar Deluxe Putri', count: 4, price: 1900000),
+        KosRoomTypeConfig(
+          name: 'Kamar Standard Putri',
+          count: 8,
+          price: 1400000,
+          roomNumbers: '101 - 108',
+        ),
+        KosRoomTypeConfig(
+          name: 'Kamar Deluxe Putri',
+          count: 4,
+          price: 1900000,
+          roomNumbers: '201 - 204',
+        ),
       ],
     ),
   ];
@@ -176,41 +203,154 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
       'Keluhan Penghuni',
     ];
 
+    final dashboardTab = _OwnerDashboardTab(
+      owner: widget.owner,
+      currentProperty: _selectedProperty,
+      allProperties: _kosProperties,
+      onKosSelected: _onKosSelected,
+      onKosAdded: _onKosAdded,
+      onKosUpdated: _onKosUpdated,
+      onKosDeleted: _onKosDeleted,
+      onNavigateTab: (index) => setState(() => _selectedTab = index),
+    );
+
     final pages = <Widget>[
-      _OwnerDashboardTab(
-        owner: widget.owner,
-        currentProperty: _selectedProperty,
-        allProperties: _kosProperties,
-        onKosSelected: _onKosSelected,
-        onKosAdded: _onKosAdded,
-        onKosUpdated: _onKosUpdated,
-        onKosDeleted: _onKosDeleted,
-        onNavigateTab: (index) => setState(() => _selectedTab = index),
-      ),
+      dashboardTab,
       OwnerRoomsScreen(
         owner: widget.owner,
         kosName: _selectedProperty.name,
         onNavigateTab: (index) => setState(() => _selectedTab = index),
+        onEditProfile: () =>
+            showOwnerEditProfileDialog(context, ref, widget.owner),
+        onOpenKosSwitcher: () => dashboardTab.openSelectKosSheet(context),
       ),
-      const OwnerBillsScreen(),
-      const OwnerComplaintsScreen(),
+      OwnerBillsScreen(
+        owner: widget.owner,
+        kosName: _selectedProperty.name,
+        onNavigateTab: (index) => setState(() => _selectedTab = index),
+        onEditProfile: () =>
+            showOwnerEditProfileDialog(context, ref, widget.owner),
+        onOpenKosSwitcher: () => dashboardTab.openSelectKosSheet(context),
+      ),
+      SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => dashboardTab.openSelectKosSheet(context),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF2563EB),
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF2563EB)
+                                      .withValues(alpha: 0.22),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.home_work_rounded,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        _selectedProperty.name,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF1E293B),
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      size: 18,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDBEAFE),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: const Text(
+                                        'Pemilik',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF1D4ED8),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  titles[3],
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF64748B),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OwnerProfileMenuButton(
+                    owner: widget.owner,
+                    onEditProfile: () => showOwnerEditProfileDialog(
+                      context,
+                      ref,
+                      widget.owner,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Expanded(child: OwnerComplaintsScreen()),
+          ],
+        ),
+      ),
     ];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      appBar: (_selectedTab == 0 || _selectedTab == 1)
-          ? null
-          : AppBar(
-              title: Text(titles[_selectedTab]),
-              actions: [
-                IconButton(
-                  tooltip: 'Keluar Akun',
-                  onPressed: () =>
-                      ref.read(authControllerProvider.notifier).signOut(),
-                  icon: const Icon(Icons.logout),
-                ),
-              ],
-            ),
       body: IndexedStack(
         index: _selectedTab,
         children: pages,
@@ -409,7 +549,7 @@ class _OwnerDashboardTab extends ConsumerWidget {
         // Dropdown Kos & Sub-pill Ganti Kos
         Expanded(
           child: InkWell(
-            onTap: () => _showSelectKosSheet(context),
+            onTap: () => openSelectKosSheet(context),
             borderRadius: BorderRadius.circular(8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -508,88 +648,9 @@ class _OwnerDashboardTab extends ConsumerWidget {
         ),
 
         // Avatar Profil Pemilik
-        PopupMenuButton<String>(
-          offset: const Offset(0, 45),
-          color: Colors.white,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          onSelected: (val) {
-            if (val == 'edit_profile') {
-              _showEditProfileDialog(context, ref);
-            } else if (val == 'logout') {
-              ref.read(authControllerProvider.notifier).signOut();
-            }
-          },
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              enabled: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    owner.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                      color: Color(0xFF1E293B),
-                    ),
-                  ),
-                  if (owner.email.isNotEmpty)
-                    Text(
-                      owner.email,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const PopupMenuDivider(),
-            const PopupMenuItem(
-              value: 'edit_profile',
-              child: Row(
-                children: [
-                  Icon(Icons.person_outline_rounded, size: 18, color: Color(0xFF2563EB)),
-                  SizedBox(width: 8),
-                  Text(
-                    'Edit Profile',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-            ),
-            const PopupMenuItem(
-              value: 'logout',
-              child: Row(
-                children: [
-                  Icon(Icons.logout, size: 18, color: AppColors.danger),
-                  SizedBox(width: 8),
-                  Text(
-                    'Keluar Akun',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.danger,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          child: CircleAvatar(
-            radius: 17,
-            backgroundColor: const Color(0xFFDBEAFE),
-            child: Text(
-              owner.name.isNotEmpty ? owner.name[0].toUpperCase() : 'P',
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1D4ED8),
-                fontSize: 13,
-              ),
-            ),
-          ),
+        OwnerProfileMenuButton(
+          owner: owner,
+          onEditProfile: () => showOwnerEditProfileDialog(context, ref, owner),
         ),
       ],
     );
@@ -1036,350 +1097,12 @@ class _OwnerDashboardTab extends ConsumerWidget {
     );
   }
 
-  // Dialog Edit Profile Pemilik
+  // Dialog Edit Profile Pemilik (delegasi ke fungsi top-level bersama)
   Future<void> _showEditProfileDialog(
     BuildContext context,
     WidgetRef ref,
-  ) async {
-    final formKey = GlobalKey<FormState>();
-    final nameController = TextEditingController(text: owner.name);
-    final phoneController = TextEditingController(text: owner.phone ?? '');
-    bool isSaving = false;
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (stateContext, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.transparent,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-              contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-              actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: const Color(0xFFEFF6FF),
-                        child: Text(
-                          owner.name.isNotEmpty
-                              ? owner.name[0].toUpperCase()
-                              : 'P',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1D4ED8),
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Edit Profile',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF1E293B),
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Perbarui data akun pemilik kos',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF64748B),
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                ],
-              ),
-              content: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Label Nama Lengkap
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.person_outline_rounded,
-                          size: 14,
-                          color: Color(0xFF1D4ED8),
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'Nama Lengkap',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    TextFormField(
-                      controller: nameController,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1E293B),
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Masukkan nama lengkap',
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF2563EB),
-                            width: 1.6,
-                          ),
-                        ),
-                      ),
-                      validator: (val) => (val == null || val.trim().isEmpty)
-                          ? 'Nama lengkap wajib diisi.'
-                          : null,
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Label Email
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.email_outlined,
-                          size: 14,
-                          color: Color(0xFF1D4ED8),
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'Email Akun',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    TextFormField(
-                      initialValue: owner.email,
-                      readOnly: true,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF64748B),
-                      ),
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: const Color(0xFFF8FAFC),
-                        suffixIcon: const Icon(
-                          Icons.lock_outline_rounded,
-                          size: 16,
-                          color: Color(0xFF94A3B8),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Label Nomor HP / WhatsApp
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.phone_outlined,
-                          size: 14,
-                          color: Color(0xFF1D4ED8),
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'Nomor HP / WhatsApp',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    TextFormField(
-                      controller: phoneController,
-                      keyboardType: TextInputType.phone,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1E293B),
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Contoh: 081234567890',
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF2563EB),
-                            width: 1.6,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: isSaving
-                            ? null
-                            : () => Navigator.of(dialogContext).pop(),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF1D4ED8),
-                          backgroundColor: const Color(0xFFEFF6FF),
-                          side: const BorderSide(color: Color(0xFFBFDBFE)),
-                          minimumSize: const Size(0, 42),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: const Text(
-                          'Batal',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: isSaving
-                            ? null
-                            : () async {
-                                if (!formKey.currentState!.validate()) return;
-                                setDialogState(() => isSaving = true);
-                                final ok = await ref
-                                    .read(authControllerProvider.notifier)
-                                    .updateProfile(
-                                      uid: owner.uid,
-                                      name: nameController.text,
-                                      phone: phoneController.text,
-                                    );
-                                if (!dialogContext.mounted) return;
-                                setDialogState(() => isSaving = false);
-                                if (ok) {
-                                  Navigator.of(dialogContext).pop();
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Profil berhasil diperbarui!',
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                } else {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Gagal memperbarui profil.'),
-                                    ),
-                                  );
-                                }
-                              },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1D4ED8),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          minimumSize: const Size(0, 42),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: isSaving
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text(
-                                'Simpan',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
+  ) =>
+      showOwnerEditProfileDialog(context, ref, owner);
 
   // 2. Hero Card Info Kos & Tombol QR Code
   Widget _buildKosHeroCard(
@@ -2422,7 +2145,7 @@ class _OwnerDashboardTab extends ConsumerWidget {
   // -------------------------------------------------------------
   // POPUP 1: PROPERTI KOS SAYA (Gambar 1)
   // -------------------------------------------------------------
-  void _showSelectKosSheet(BuildContext parentContext) {
+  void openSelectKosSheet(BuildContext parentContext) {
     showModalBottomSheet<void>(
       context: parentContext,
       isScrollControlled: true,
@@ -2435,11 +2158,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
               minChildSize: 0.5,
               maxChildSize: 0.95,
               builder: (draggableContext, scrollController) {
-                final totalPortfolioRooms = allProperties.fold<int>(
-                  0,
-                  (sum, item) => sum + item.totalRooms,
-                );
-
             return Container(
               decoration: const BoxDecoration(
                 color: Colors.white,
@@ -2516,102 +2234,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-
-                  // Kotak Total Portofolio & Estimasi
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        children: [
-                          // Total Portofolio
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'TOTAL PORTOFOLIO',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF94A3B8),
-                                  letterSpacing: 0.4,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              RichText(
-                                text: TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: '$totalPortfolioRooms ',
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF1D4ED8),
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: 'Kamar (${allProperties.length} Kos)',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                        color: Color(0xFF64748B),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Spacer(),
-
-                          // Estimasi Total
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              const Text(
-                                'ESTIMASI TOTAL BULAN INI',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF94A3B8),
-                                  letterSpacing: 0.4,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.trending_up_rounded,
-                                    size: 18,
-                                    color: Color(0xFF10B981),
-                                  ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Rp 44,0 Jt',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFF1E293B),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
 
                   // Daftar Properti Kos
                   Expanded(
@@ -3078,39 +2700,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
                             fontWeight: FontWeight.w700,
                             color: Color(0xFFB45309),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                InkWell(
-                  onTap: () => Navigator.pop(sheetContext),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Buka Menu Unit',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1D4ED8),
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right,
-                          size: 15,
-                          color: Color(0xFF1D4ED8),
                         ),
                       ],
                     ),
@@ -4398,7 +3987,12 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
       _selectedPhoto = initial.imageAsset ?? _availablePhotos.first;
       if (initial.roomTypes.isNotEmpty) {
         _roomTypes = initial.roomTypes
-            .map((r) => _RoomTypeEntry(name: r.name, count: r.count, price: r.price))
+            .map((r) => _RoomTypeEntry(
+                  name: r.name,
+                  count: r.count,
+                  price: r.price,
+                  roomNumbers: r.roomNumbers,
+                ))
             .toList();
       } else {
         _roomTypes = [
@@ -4406,6 +4000,7 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
             name: 'Kamar Standard',
             count: initial.totalRooms,
             price: 1500000,
+            roomNumbers: '101 - ${100 + initial.totalRooms}',
           ),
         ];
       }
@@ -4413,9 +4008,24 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
       _selectedType = 'Putra';
       _selectedPhoto = _availablePhotos.first;
       _roomTypes = [
-        _RoomTypeEntry(name: 'Kamar Standard (AC, KM Luar)', count: 5, price: 1500000),
-        _RoomTypeEntry(name: 'Kamar Deluxe (AC, KM Dalam)', count: 3, price: 2000000),
-        _RoomTypeEntry(name: 'Kamar VIP (Balkon, Water Heater)', count: 2, price: 2500000),
+        _RoomTypeEntry(
+          name: 'Kamar Standard (AC, KM Luar)',
+          count: 5,
+          price: 1500000,
+          roomNumbers: '101 - 105',
+        ),
+        _RoomTypeEntry(
+          name: 'Kamar Deluxe (AC, KM Dalam)',
+          count: 3,
+          price: 2000000,
+          roomNumbers: '201 - 203',
+        ),
+        _RoomTypeEntry(
+          name: 'Kamar VIP (Balkon, Water Heater)',
+          count: 2,
+          price: 2500000,
+          roomNumbers: '301 - 302',
+        ),
       ];
     }
   }
@@ -4730,6 +4340,42 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                               ],
                             ),
                             const SizedBox(height: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Nomor Kamar',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                TextFormField(
+                                  key: ValueKey('num_${r.hashCode}'),
+                                  initialValue: r.roomNumbers,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF1E293B),
+                                  ),
+                                  decoration: const InputDecoration(
+                                    isDense: true,
+                                    hintText: 'Contoh: 101 - 105 atau 101, 102',
+                                    hintStyle: TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                    contentPadding: EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  onChanged: (val) => r.roomNumbers = val,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
                             Row(
                               children: [
                                 const Text(
@@ -4803,7 +4449,12 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                       onTap: () {
                         setState(() {
                           _roomTypes.add(
-                            _RoomTypeEntry(name: 'Kamar Baru', count: 2, price: 1800000),
+                            _RoomTypeEntry(
+                              name: 'Kamar Baru',
+                              count: 2,
+                              price: 1800000,
+                              roomNumbers: '401 - 402',
+                            ),
                           );
                         });
                       },
@@ -4964,6 +4615,7 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                               name: r.name,
                               count: r.count,
                               price: r.price,
+                              roomNumbers: r.roomNumbers,
                             ),
                           )
                           .toList(),
@@ -5002,11 +4654,13 @@ class _RoomTypeEntry {
     required this.name,
     required this.count,
     required this.price,
+    this.roomNumbers = '',
   });
 
   String name;
   int count;
   int price;
+  String roomNumbers;
 }
 
 /// Memformat angka input dengan pemisah ribuan titik secara otomatis (cth. 1.500.000).
@@ -5256,6 +4910,447 @@ class _QuickActionButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tombol avatar profil seragam (Edit Profile & Keluar / Ganti Akun) untuk seluruh halaman pemilik.
+class OwnerProfileMenuButton extends ConsumerWidget {
+  const OwnerProfileMenuButton({
+    super.key,
+    required this.owner,
+    required this.onEditProfile,
+  });
+
+  final UserModel owner;
+  final VoidCallback onEditProfile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PopupMenuButton<String>(
+      offset: const Offset(0, 45),
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      onSelected: (val) {
+        if (val == 'edit_profile') {
+          onEditProfile();
+        } else if (val == 'logout') {
+          ref.read(authControllerProvider.notifier).signOut();
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          enabled: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                owner.name,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: Color(0xFF1E293B),
+                ),
+              ),
+              if (owner.email.isNotEmpty)
+                Text(
+                  owner.email,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+          value: 'edit_profile',
+          child: Row(
+            children: [
+              Icon(Icons.person_outline_rounded,
+                  size: 18, color: Color(0xFF2563EB)),
+              SizedBox(width: 8),
+              Text(
+                'Edit Profile',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'logout',
+          child: Row(
+            children: [
+              Icon(Icons.logout, size: 18, color: AppColors.danger),
+              SizedBox(width: 8),
+              Text(
+                'Keluar / Ganti Akun',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.danger,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+      child: CircleAvatar(
+        radius: 17,
+        backgroundColor: const Color(0xFFDBEAFE),
+        child: Text(
+          owner.name.isNotEmpty ? owner.name[0].toUpperCase() : 'P',
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF1D4ED8),
+            fontSize: 13,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dialog Edit Profile Pemilik (tema biru & putih) yang bisa dipanggil dari semua halaman pemilik.
+Future<void> showOwnerEditProfileDialog(
+  BuildContext context,
+  WidgetRef ref,
+  UserModel owner,
+) async {
+  final formKey = GlobalKey<FormState>();
+  final nameController = TextEditingController(text: owner.name);
+  final phoneController = TextEditingController(text: owner.phone ?? '');
+  bool isSaving = false;
+
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      return StatefulBuilder(
+        builder: (stateContext, setDialogState) {
+          return AlertDialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+            contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+            actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: const Color(0xFFEFF6FF),
+                      child: Text(
+                        owner.name.isNotEmpty
+                            ? owner.name[0].toUpperCase()
+                            : 'P',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF1D4ED8),
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Edit Profile',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF1E293B),
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Perbarui data akun pemilik kos',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: Color(0xFFE2E8F0)),
+              ],
+            ),
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.person_outline_rounded,
+                        size: 14,
+                        color: Color(0xFF1D4ED8),
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Nama Lengkap',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E293B),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: nameController,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1E293B),
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Masukkan nama lengkap',
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: Color(0xFF2563EB),
+                          width: 1.6,
+                        ),
+                      ),
+                    ),
+                    validator: (val) => (val == null || val.trim().isEmpty)
+                        ? 'Nama lengkap wajib diisi.'
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.email_outlined,
+                        size: 14,
+                        color: Color(0xFF1D4ED8),
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Email Akun',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E293B),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    initialValue: owner.email,
+                    readOnly: true,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF64748B),
+                    ),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      suffixIcon: const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 16,
+                        color: Color(0xFF94A3B8),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.phone_outlined,
+                        size: 14,
+                        color: Color(0xFF1D4ED8),
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Nomor HP / WhatsApp',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E293B),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: phoneController,
+                    keyboardType: TextInputType.phone,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1E293B),
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Contoh: 081234567890',
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: Color(0xFF2563EB),
+                          width: 1.6,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: isSaving
+                          ? null
+                          : () => Navigator.of(dialogContext).pop(),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF1D4ED8),
+                        backgroundColor: const Color(0xFFEFF6FF),
+                        side: const BorderSide(color: Color(0xFFBFDBFE)),
+                        minimumSize: const Size(0, 42),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text(
+                        'Batal',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: isSaving
+                          ? null
+                          : () async {
+                              if (!formKey.currentState!.validate()) return;
+                              setDialogState(() => isSaving = true);
+                              final ok = await ref
+                                  .read(authControllerProvider.notifier)
+                                  .updateProfile(
+                                    uid: owner.uid,
+                                    name: nameController.text,
+                                    phone: phoneController.text,
+                                  );
+                              if (!dialogContext.mounted) return;
+                              setDialogState(() => isSaving = false);
+                              if (ok) {
+                                Navigator.of(dialogContext).pop();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Profil berhasil diperbarui!',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Gagal memperbarui profil.'),
+                                  ),
+                                );
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1D4ED8),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        minimumSize: const Size(0, 42),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: isSaving
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Simpan',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      );
+    },
+  );
 }
 
 class _OwnerNotificationItem {

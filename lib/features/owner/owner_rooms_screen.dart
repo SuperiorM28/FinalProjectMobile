@@ -21,11 +21,15 @@ class OwnerRoomsScreen extends ConsumerStatefulWidget {
     this.owner,
     this.kosName = 'Kost Griya Harmoni',
     this.onNavigateTab,
+    this.onEditProfile,
+    this.onOpenKosSwitcher,
   });
 
   final UserModel? owner;
   final String kosName;
   final ValueChanged<int>? onNavigateTab;
+  final VoidCallback? onEditProfile;
+  final VoidCallback? onOpenKosSwitcher;
 
   @override
   ConsumerState<OwnerRoomsScreen> createState() => _OwnerRoomsScreenState();
@@ -84,22 +88,22 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(roomsStreamProvider);
-            ref.invalidate(ownerBillsStreamProvider);
-            ref.invalidate(ownerComplaintsStreamProvider);
-          },
-          child: Column(
-            children: [
-              // 1. Header Atas
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                child: _buildHeader(context),
-              ),
+        child: Column(
+          children: [
+            // 1. Header Atas
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: _buildHeader(context),
+            ),
 
-              // 2. Konten Scrollable
-              Expanded(
+            // 2. Konten Scrollable
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(roomsStreamProvider);
+                  ref.invalidate(ownerBillsStreamProvider);
+                  ref.invalidate(ownerComplaintsStreamProvider);
+                },
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 2, 16, 96),
                   children: [
@@ -223,8 +227,8 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -253,84 +257,94 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
     final ownerName = widget.owner?.name ?? 'Pemilik';
     return Row(
       children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: const Color(0xFF2563EB),
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF2563EB).withValues(alpha: 0.22),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: const Center(
-            child: Icon(
-              Icons.home_work_rounded,
-              color: Colors.white,
-              size: 22,
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      widget.kosName,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1E293B),
+          child: InkWell(
+            onTap: widget.onOpenKosSwitcher,
+            borderRadius: BorderRadius.circular(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2563EB),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF2563EB).withValues(alpha: 0.22),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    ],
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.home_work_rounded,
+                      color: Colors.white,
+                      size: 22,
                     ),
                   ),
-                  const SizedBox(width: 2),
-                  const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 18,
-                    color: Color(0xFF64748B),
-                  ),
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDBEAFE),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Text(
-                      'Pemilik',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1D4ED8),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 1),
-              const Text(
-                'Kamar',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF64748B),
-                  fontWeight: FontWeight.w500,
                 ),
-              ),
-            ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              widget.kosName,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1E293B),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 18,
+                            color: Color(0xFF64748B),
+                          ),
+                          const SizedBox(width: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDBEAFE),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Text(
+                              'Pemilik',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1D4ED8),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 1),
+                      const Text(
+                        'Kamar',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF64748B),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         IconButton(
@@ -367,22 +381,60 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
             borderRadius: BorderRadius.circular(14),
           ),
           onSelected: (val) {
-            if (val == 'logout') {
+            if (val == 'edit_profile') {
+              widget.onEditProfile?.call();
+            } else if (val == 'logout') {
               ref.read(authControllerProvider.notifier).signOut();
             }
           },
           itemBuilder: (context) => [
             PopupMenuItem(
               enabled: false,
-              child: Text(
-                ownerName,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1E293B),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    ownerName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                  if ((widget.owner?.email ?? '').isNotEmpty)
+                    Text(
+                      widget.owner!.email,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                ],
               ),
             ),
             const PopupMenuDivider(),
+            if (widget.onEditProfile != null)
+              const PopupMenuItem(
+                value: 'edit_profile',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.person_outline_rounded,
+                      size: 18,
+                      color: Color(0xFF2563EB),
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Edit Profile',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             const PopupMenuItem(
               value: 'logout',
               child: Row(
@@ -390,7 +442,7 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
                   Icon(Icons.logout, size: 18, color: AppColors.danger),
                   SizedBox(width: 8),
                   Text(
-                    'Keluar Akun',
+                    'Keluar / Ganti Akun',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -652,6 +704,11 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
         final pendingBill = roomBills
             .where((b) => b.status == BillStatuses.menungguVerifikasi)
             .firstOrNull;
+        final latestBillWithProof = pendingBill?.proofUrl != null
+            ? pendingBill
+            : roomBills
+                .where((b) => b.proofUrl != null && b.proofUrl!.isNotEmpty)
+                .firstOrNull;
         final roomComplaints = complaints
             .where((c) =>
                 (c.roomId == r.id || c.roomNumber == r.roomNumber) &&
@@ -680,6 +737,7 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
               ? '${roomComplaints.length} Keluhan Aktif: ${roomComplaints.first.title}'
               : null,
           pendingBill: pendingBill,
+          proofUrl: latestBillWithProof?.proofUrl,
           isPendingVerification: pendingBill != null,
           inviteCode: r.inviteCode ?? 'KOS-${r.roomNumber}',
           rawRoom: r,
@@ -743,7 +801,7 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
     BuildContext context, {
     required _RoomCardDisplayModel item,
   }) {
-    final proofUrl = item.pendingBill?.proofUrl;
+    final proofUrl = item.proofUrl ?? item.pendingBill?.proofUrl;
 
     showDialog<void>(
       context: context,
@@ -761,24 +819,35 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.of(context).size.height * 0.78,
+                  minWidth: 280,
                 ),
-                child: InteractiveViewer(
-                  minScale: 1,
-                  maxScale: 3.5,
-                  child: (proofUrl != null && proofUrl.isNotEmpty)
-                      ? Image.network(
+                child: (proofUrl != null && proofUrl.isNotEmpty)
+                    ? InteractiveViewer(
+                        minScale: 1,
+                        maxScale: 3.5,
+                        child: Image.network(
                           proofUrl,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => Image.asset(
-                            'assets/images/bukti_tf_sample.jpg',
-                            fit: BoxFit.contain,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return Container(
+                              height: 260,
+                              color: Colors.white,
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF1D4ED8),
+                                ),
+                              ),
+                            );
+                          },
+                          errorBuilder: (_, _, _) => _buildEmptyProofBox(
+                            'Gagal memuat foto bukti transfer.',
                           ),
-                        )
-                      : Image.asset(
-                          'assets/images/bukti_tf_sample.jpg',
-                          fit: BoxFit.contain,
                         ),
-                ),
+                      )
+                    : _buildEmptyProofBox(
+                        'Belum ada foto bukti transfer yang diunggah penghuni.',
+                      ),
               ),
             ),
             Positioned(
@@ -804,6 +873,46 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyProofBox(String message) {
+    return Container(
+      width: double.infinity,
+      height: 260,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: Color(0xFFEFF6FF),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.image_outlined,
+              size: 28,
+              color: Color(0xFF2563EB),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF475569),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1063,6 +1172,7 @@ class _RoomCardDisplayModel {
     this.isPaid = false,
     this.activeComplaintSummary,
     this.pendingBill,
+    this.proofUrl,
     this.isPendingVerification = false,
     required this.inviteCode,
     this.rawRoom,
@@ -1079,6 +1189,7 @@ class _RoomCardDisplayModel {
   final bool isPaid;
   final String? activeComplaintSummary;
   final BillModel? pendingBill;
+  final String? proofUrl;
   final bool isPendingVerification;
   final String inviteCode;
   final RoomModel? rawRoom;
