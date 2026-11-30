@@ -47,8 +47,8 @@ class _ResidentHomeScreenState extends ConsumerState<ResidentHomeScreen> {
 
     const titles = <String>[
       'Beranda Penghuni',
-      'Tagihan Saya',
-      'Keluhan Saya',
+      'Tagihan Penghuni',
+      'Keluhan Penghuni',
     ];
 
     final hasNotificationDot = announcements.isNotEmpty || pendingBillsCount > 0;
