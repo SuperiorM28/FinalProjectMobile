@@ -19,6 +19,7 @@ class OwnerBillsScreen extends ConsumerStatefulWidget {
     this.onNavigateTab,
     this.onEditProfile,
     this.onOpenKosSwitcher,
+    this.onOpenNotifications,
   });
 
   final UserModel? owner;
@@ -26,6 +27,7 @@ class OwnerBillsScreen extends ConsumerStatefulWidget {
   final ValueChanged<int>? onNavigateTab;
   final VoidCallback? onEditProfile;
   final VoidCallback? onOpenKosSwitcher;
+  final VoidCallback? onOpenNotifications;
 
   @override
   ConsumerState<OwnerBillsScreen> createState() => _OwnerBillsScreenState();
@@ -325,7 +327,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
           ),
         ),
         IconButton(
-          onPressed: () => widget.onNavigateTab?.call(0),
+          onPressed: widget.onOpenNotifications,
           tooltip: 'Notifikasi',
           icon: Stack(
             clipBehavior: Clip.none,
