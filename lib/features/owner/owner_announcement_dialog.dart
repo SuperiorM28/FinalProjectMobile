@@ -1,402 +1,679 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_colors.dart';
+import '../../core/utils/date_formatter.dart';
+import '../../models/announcement_model.dart';
 import '../../providers/announcements_provider.dart';
 
-/// Menampilkan pop-up Kirim Broadcast / Pengumuman ke semua penghuni khusus Pemilik Kos.
+/// Menampilkan pop-up Kirim, Lihat, Edit, dan Hapus Broadcast khusus Pemilik Kos.
 Future<void> showOwnerCreateAnnouncementDialog(
   BuildContext context,
   WidgetRef ref, {
-  String kosName = 'Kost Griya Harmoni',
-}) async {
-  final formKey = GlobalKey<FormState>();
-  final titleController = TextEditingController();
-  final messageController = TextEditingController();
-  String selectedCategory = 'Pengumuman Umum';
-  bool isSending = false;
+  String kosName = 'Kos Saya',
+}) {
+  return showDialog<void>(
+    context: context,
+    barrierColor: Colors.black54,
+    builder: (_) => _OwnerBroadcastDialog(kosName: kosName),
+  );
+}
 
-  const categories = <String>[
+class _OwnerBroadcastDialog extends ConsumerStatefulWidget {
+  const _OwnerBroadcastDialog({required this.kosName});
+
+  final String kosName;
+
+  @override
+  ConsumerState<_OwnerBroadcastDialog> createState() =>
+      _OwnerBroadcastDialogState();
+}
+
+class _OwnerBroadcastDialogState extends ConsumerState<_OwnerBroadcastDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  final _messageController = TextEditingController();
+
+  static const _categories = <String>[
     'Pengumuman Umum',
     'Maintenance / Perbaikan',
     'Darurat',
     'Info Tagihan',
   ];
 
-  void applyTemplate(String category) {
+  int _selectedTab = 0; // 0 = Buat/Edit Broadcast, 1 = Riwayat Broadcast
+  String _selectedCategory = 'Pengumuman Umum';
+  AnnouncementModel? _editingAnnouncement;
+  bool _isSending = false;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  void _applyTemplate(String category) {
+    final kosName = widget.kosName;
     switch (category) {
       case 'Maintenance / Perbaikan':
-        titleController.text = 'Pembersihan Toren Air Bersih Besok Pagi';
-        messageController.text =
-            'Yth. Seluruh Penghuni $kosName, besok Sabtu pukul 08.00 - 11.00 WIB akan dilakukan kuras toren air berkala. Mohon tampung air secukupnya. Terima kasih.';
+        _titleController.text = 'Pembersihan Toren Air Bersih Besok Pagi';
+        _messageController.text =
+            'Yth. Seluruh Penghuni $kosName, besok pukul 08.00 - 11.00 WIB akan dilakukan perawatan fasilitas berkala. Mohon persiapkan kebutuhan secukupnya. Terima kasih.';
         break;
       case 'Darurat':
-        titleController.text = 'Pemberitahuan Gangguan Listrik Sementara';
-        messageController.text =
-            'Yth. Seluruh Penghuni $kosName, saat ini sedang terjadi pemadaman listrik sementara dari PLN. Teknisi sedang memantau situasi. Harap cabut perangkat elektronik yang tidak diperlukan.';
+        _titleController.text = 'Pemberitahuan Gangguan Listrik Sementara';
+        _messageController.text =
+            'Yth. Seluruh Penghuni $kosName, saat ini sedang terjadi gangguan listrik sementara. Mohon cabut perangkat elektronik yang tidak diperlukan.';
         break;
       case 'Info Tagihan':
-        titleController.text = 'Pengingat Pembayaran Sewa Bulanan';
-        messageController.text =
-            'Yth. Seluruh Penghuni $kosName, mengingatkan bahwa pembayaran sewa bulan ini jatuh tempo tanggal 5. Mohon unggah bukti transfer melalui aplikasi KosKu. Terima kasih.';
+        _titleController.text = 'Pengingat Pembayaran Sewa Bulanan';
+        _messageController.text =
+            'Yth. Seluruh Penghuni $kosName, mohon cek tagihan sewa bulan ini dan unggah bukti transfer melalui aplikasi KosKu. Terima kasih.';
         break;
       case 'Pengumuman Umum':
       default:
-        titleController.text = 'Pembersihan Toren Air Bersih Besok Pagi';
-        messageController.text =
-            'Yth. Seluruh Penghuni $kosName, besok Sabtu pukul 08.00 - 11.00 WIB akan dilakukan kuras toren air berkala. Mohon tampung air secukupnya. Terima kasih.';
+        _titleController.text = 'Informasi Lingkungan Kos';
+        _messageController.text =
+            'Yth. Seluruh Penghuni $kosName, mohon selalu menjaga kebersihan dan ketertiban bersama di area kos. Terima kasih.';
         break;
     }
   }
 
-  await showDialog<void>(
-    context: context,
-    builder: (dialogContext) {
-      return StatefulBuilder(
-        builder: (stateContext, setDialogState) {
-          return Dialog(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.transparent,
-            insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
+  void _startEdit(AnnouncementModel item) {
+    setState(() {
+      _editingAnnouncement = item;
+      _selectedCategory = _categories.contains(item.category)
+          ? item.category
+          : 'Pengumuman Umum';
+      _titleController.text = item.title;
+      _messageController.text = item.message;
+      _selectedTab = 0;
+    });
+  }
+
+  void _cancelEdit() {
+    setState(() {
+      _editingAnnouncement = null;
+      _selectedCategory = 'Pengumuman Umum';
+      _titleController.clear();
+      _messageController.clear();
+    });
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSending = true);
+
+    final editing = _editingAnnouncement;
+    final notifier = ref.read(announcementsControllerProvider.notifier);
+    final bool ok;
+    if (editing != null) {
+      ok = await notifier.updateAnnouncement(
+        announcementId: editing.id,
+        title: _titleController.text,
+        message: _messageController.text,
+        category: _selectedCategory,
+      );
+    } else {
+      ok = await notifier.createAnnouncement(
+        title: _titleController.text,
+        message: _messageController.text,
+        category: _selectedCategory,
+      );
+    }
+
+    if (!mounted) return;
+    setState(() => _isSending = false);
+
+    if (ok) {
+      final wasEditing = editing != null;
+      _cancelEdit();
+      setState(() => _selectedTab = 1);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            wasEditing
+                ? 'Broadcast berhasil diperbarui!'
+                : 'Broadcast berhasil dikirim ke seluruh penghuni!',
+          ),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } else {
+      final err = ref.read(announcementsControllerProvider).error;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(err?.toString() ?? 'Gagal menyimpan broadcast.'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteBroadcast(AnnouncementModel item) async {
+    final ok = await ref
+        .read(announcementsControllerProvider.notifier)
+        .deleteAnnouncement(item.id);
+    if (!mounted) return;
+    if (_editingAnnouncement?.id == item.id) {
+      _cancelEdit();
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Broadcast "${item.title}" dihapus.'
+              : 'Gagal menghapus broadcast.',
+        ),
+        backgroundColor: ok ? AppColors.success : AppColors.danger,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allAnnouncements =
+        ref.watch(announcementsStreamProvider).asData?.value ?? const [];
+    final broadcasts =
+        allAnnouncements.where((a) => a.targetUid == null).toList();
+    final maxHeight = MediaQuery.of(context).size.height * 0.86;
+
+    return Dialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header
+            Container(
+              color: const Color(0xFFF7F9FD),
+              padding: const EdgeInsets.fromLTRB(18, 16, 14, 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.campaign_rounded,
+                      color: Color(0xFF2563EB),
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _editingAnnouncement != null
+                              ? 'Edit Broadcast'
+                              : 'Broadcast Pengumuman',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1E293B),
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          'Kirim & kelola pengumuman untuk ${widget.kosName}',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF64748B),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _isSending
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    color: const Color(0xFF64748B),
+                  ),
+                ],
+              ),
             ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+
+            // Segmented Tabs
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
                   children: [
-                    // Header
-                    Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.campaign_rounded,
-                            color: Color(0xFF2563EB),
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Kirim Broadcast',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF1E293B),
-                                ),
-                              ),
-                              SizedBox(height: 1),
-                              Text(
-                                'Pengumuman ke Semua Penghuni',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () => Navigator.of(dialogContext).pop(),
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFF1F5F9),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.close_rounded,
-                              size: 18,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ),
-                      ],
+                    _BroadcastTabPill(
+                      label: _editingAnnouncement != null
+                          ? 'Edit Pesan'
+                          : 'Buat Baru',
+                      selected: _selectedTab == 0,
+                      onTap: () => setState(() => _selectedTab = 0),
                     ),
-                    const SizedBox(height: 18),
-
-                    // Kategori Pengumuman
-                    const Text(
-                      'Kategori Pengumuman',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1E293B),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: categories.map((cat) {
-                        final isSelected = selectedCategory == cat;
-                        return InkWell(
-                          onTap: () {
-                            setDialogState(() => selectedCategory = cat);
-                          },
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? const Color(0xFF1D4ED8)
-                                  : const Color(0xFFEFF6FF),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              cat,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w600,
-                                color: isSelected
-                                    ? Colors.white
-                                    : const Color(0xFF334155),
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Judul Broadcast
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Judul Broadcast',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                        Text(
-                          'Maks. 60 Karakter',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Color(0xFF94A3B8),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    TextFormField(
-                      controller: titleController,
-                      maxLength: 60,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1E293B),
-                      ),
-                      decoration: InputDecoration(
-                        counterText: '',
-                        hintText: 'Pembersihan Toren Air Bersih Besok Pagi',
-                        hintStyle: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF94A3B8),
-                          fontWeight: FontWeight.w400,
-                        ),
-                        filled: true,
-                        fillColor: const Color(0xFFF1F5FD),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF2563EB),
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                      validator: (val) => (val == null || val.trim().isEmpty)
-                          ? 'Judul broadcast wajib diisi.'
-                          : null,
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Isi Pesan + Template Siap
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Isi Pesan',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () {
-                            setDialogState(() {
-                              applyTemplate(selectedCategory);
-                            });
-                          },
-                          borderRadius: BorderRadius.circular(8),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.auto_awesome_rounded,
-                                size: 13,
-                                color: Color(0xFF0F766E),
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                'Template Siap',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F766E),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    TextFormField(
-                      controller: messageController,
-                      minLines: 4,
-                      maxLines: 5,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF1E293B),
-                        height: 1.45,
-                      ),
-                      decoration: InputDecoration(
-                        hintText:
-                            'Yth. Seluruh Penghuni $kosName, besok Sabtu pukul 08.00 - 11.00 WIB akan dilakukan kuras toren air berkala. Mohon tampung air secukupnya. Terima kasih.',
-                        hintStyle: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF94A3B8),
-                          height: 1.45,
-                        ),
-                        filled: true,
-                        fillColor: const Color(0xFFF1F5FD),
-                        contentPadding: const EdgeInsets.all(14),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF2563EB),
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                      validator: (val) => (val == null || val.trim().isEmpty)
-                          ? 'Isi pesan wajib diisi.'
-                          : null,
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Tombol Kirim Broadcast Sekarang
-                    ElevatedButton.icon(
-                      onPressed: isSending
-                          ? null
-                          : () async {
-                              if (!formKey.currentState!.validate()) return;
-                              setDialogState(() => isSending = true);
-                              final ok = await ref
-                                  .read(
-                                      announcementsControllerProvider.notifier)
-                                  .createAnnouncement(
-                                    title: titleController.text,
-                                    message: messageController.text,
-                                    category: selectedCategory,
-                                  );
-                              if (!dialogContext.mounted) return;
-                              setDialogState(() => isSending = false);
-                              if (ok) {
-                                Navigator.of(dialogContext).pop();
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Broadcast pengumuman berhasil dikirim!',
-                                      ),
-                                    ),
-                                  );
-                                }
-                              }
-                            },
-                      icon: isSending
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.send_rounded,
-                              size: 17,
-                              color: Colors.white,
-                            ),
-                      label: Text(
-                        isSending ? 'Mengirim...' : 'Kirim Broadcast Sekarang',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1D4ED8),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        minimumSize: const Size(double.infinity, 46),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+                    _BroadcastTabPill(
+                      label: 'Riwayat (${broadcasts.length})',
+                      selected: _selectedTab == 1,
+                      onTap: () => setState(() => _selectedTab = 1),
                     ),
                   ],
                 ),
               ),
             ),
-          );
-        },
+
+            // Body
+            Flexible(
+              child: _selectedTab == 0
+                  ? _buildFormBody()
+                  : _buildHistoryBody(broadcasts),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFormBody() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_editingAnnouncement != null) ...[
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.edit_note_rounded,
+                      size: 18,
+                      color: Color(0xFF1D4ED8),
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Sedang mengedit broadcast sebelumnya',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1D4ED8),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _cancelEdit,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'Batal',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            // Kategori & Template
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Kategori Pengumuman',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+                if (_editingAnnouncement == null)
+                  InkWell(
+                    onTap: () =>
+                        setState(() => _applyTemplate(_selectedCategory)),
+                    borderRadius: BorderRadius.circular(6),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      child: Text(
+                        'Isi Template',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF2563EB),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedCategory,
+              isExpanded: true,
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+              ),
+              items: _categories
+                  .map(
+                    (c) => DropdownMenuItem<String>(
+                      value: c,
+                      child: Text(c, style: const TextStyle(fontSize: 13)),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedCategory = val);
+              },
+            ),
+            const SizedBox(height: 12),
+
+            const Text(
+              'Judul Broadcast',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+            const SizedBox(height: 6),
+            TextFormField(
+              controller: _titleController,
+              decoration: InputDecoration(
+                hintText: 'Contoh: Jadwal Fogging Besok Pagi',
+                hintStyle:
+                    const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Judul broadcast wajib diisi.'
+                  : null,
+            ),
+            const SizedBox(height: 12),
+
+            const Text(
+              'Isi Pesan Pengumuman',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+            const SizedBox(height: 6),
+            TextFormField(
+              controller: _messageController,
+              maxLines: 4,
+              decoration: InputDecoration(
+                hintText: 'Tulis informasi penting untuk seluruh penghuni...',
+                hintStyle:
+                    const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Isi pesan wajib diisi.'
+                  : null,
+            ),
+            const SizedBox(height: 18),
+
+            SizedBox(
+              height: 46,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF0D47E1),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: _isSending ? null : _submit,
+                icon: _isSending
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Icon(
+                        _editingAnnouncement != null
+                            ? Icons.save_outlined
+                            : Icons.send_rounded,
+                        size: 18,
+                      ),
+                label: Text(
+                  _editingAnnouncement != null
+                      ? 'Simpan Perubahan'
+                      : 'Kirim Broadcast Sekarang',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryBody(List<AnnouncementModel> broadcasts) {
+    if (broadcasts.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.campaign_outlined, size: 38, color: Color(0xFF94A3B8)),
+            SizedBox(height: 8),
+            Text(
+              'Belum Ada Broadcast',
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'Broadcast pengumuman yang Anda kirim akan tersimpan di sini dan dapat diedit kapan saja.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
+          ],
+        ),
       );
-    },
-  );
+    }
+
+    return ListView.separated(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+      itemCount: broadcasts.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (_, index) {
+        final item = broadcasts[index];
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      item.category,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1D4ED8),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      DateFormatter.formatDate(item.createdAt),
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Edit Broadcast',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    onPressed: () => _startEdit(item),
+                    icon: const Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      color: Color(0xFF1D4ED8),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Hapus Broadcast',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    onPressed: () => _deleteBroadcast(item),
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: Color(0xFFDC2626),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                item.title,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                item.message,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF475569),
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _BroadcastTabPill extends StatelessWidget {
+  const _BroadcastTabPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: selected
+                  ? const Color(0xFF0D47E1)
+                  : const Color(0xFF64748B),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

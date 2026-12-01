@@ -5,10 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_statuses.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/date_formatter.dart';
+import '../../core/utils/image_proof_helper.dart';
 import '../../models/bill_model.dart';
+import '../../models/kos_settings_model.dart';
 import '../../models/user_model.dart';
+import '../../providers/announcements_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/bills_provider.dart';
+import '../../providers/kos_settings_provider.dart';
+import 'owner_create_bill_dialog.dart';
 
 /// Layar manajemen dan verifikasi tagihan khusus peran `pemilik`.
 class OwnerBillsScreen extends ConsumerStatefulWidget {
@@ -34,40 +40,92 @@ class OwnerBillsScreen extends ConsumerStatefulWidget {
 }
 
 class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
-  String _selectedMonth = 'November 2024';
+  static const List<String> _fullIndoMonths = <String>[
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+
+  late String _selectedMonth = _currentMonthLabel();
   DateTimeRange? _selectedDateRange;
   int _selectedSegment = 0; // 0 = Semua/Verifikasi, 1 = Belum Lunas, 2 = Lunas
 
-  final List<_BankAccountItem> _bankAccounts = [
-    _BankAccountItem(
-      bankName: 'Bank Central Asia (BCA)',
-      accountNumber: '8912 - 0941 - 8912',
-      accountHolder: 'a.n Hartono Wijaya',
-      iconColor: const Color(0xFF2563EB),
-      iconBg: const Color(0xFFEFF6FF),
-    ),
-    _BankAccountItem(
-      bankName: 'Bank Negara Indonesia (BNI)',
-      accountNumber: '4710 - 8821 - 4710',
-      accountHolder: 'a.n Hartono Wijaya',
-      iconColor: const Color(0xFFEA580C),
-      iconBg: const Color(0xFFFFF7ED),
-    ),
-  ];
+  static String _currentMonthLabel() {
+    final now = DateTime.now();
+    return '${_fullIndoMonths[now.month - 1]} ${now.year}';
+  }
 
-  static const _months = <String>[
-    'Agustus 2024',
-    'September 2024',
-    'Oktober 2024',
-    'November 2024',
-    'Desember 2024',
-    'Januari 2025',
-    'Februari 2025',
-  ];
+  static List<String> get _months {
+    final now = DateTime.now();
+    return List<String>.generate(7, (i) {
+      final dt = DateTime(now.year, now.month - 3 + i);
+      return '${_fullIndoMonths[dt.month - 1]} ${dt.year}';
+    });
+  }
+
+  final List<_BankAccountItem> _bankAccounts = [];
+  bool _hasSyncedBanksFromFirestore = false;
+
+  (Color, Color) _bankColorsForName(String name) {
+    final upper = name.toUpperCase();
+    if (upper.contains('BCA')) {
+      return (const Color(0xFF2563EB), const Color(0xFFEFF6FF));
+    }
+    if (upper.contains('BNI')) {
+      return (const Color(0xFFEA580C), const Color(0xFFFFF7ED));
+    }
+    if (upper.contains('BRI')) {
+      return (const Color(0xFF1D4ED8), const Color(0xFFDBEAFE));
+    }
+    if (upper.contains('MANDIRI')) {
+      return (const Color(0xFFB45309), const Color(0xFFFEF3C7));
+    }
+    return (const Color(0xFF0F766E), const Color(0xFFECFDF5));
+  }
+
+  Future<void> _persistBankAccounts() async {
+    final current =
+        ref.read(kosSettingsStreamProvider).asData?.value ??
+        KosSettingsModel.empty;
+    final activeBanks = _bankAccounts
+        .where((a) => a.isActive)
+        .map(
+          (a) => KosBankAccount(
+            bankName: a.bankName,
+            accountNumber: a.accountNumber,
+            accountHolder: a.accountHolder,
+          ),
+        )
+        .toList();
+    await ref
+        .read(kosSettingsControllerProvider.notifier)
+        .saveSettings(
+          current.copyWith(kosName: widget.kosName, bankAccounts: activeBanks),
+        );
+  }
 
   static const _shortMonths = <String>[
-    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
   ];
 
   String _formatDateShort(DateTime d) =>
@@ -91,11 +149,9 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
       context: context,
       firstDate: DateTime(2023, 1, 1),
       lastDate: DateTime(2030, 12, 31),
-      initialDateRange: _selectedDateRange ??
-          DateTimeRange(
-            start: DateTime(now.year, now.month, 1),
-            end: now,
-          ),
+      initialDateRange:
+          _selectedDateRange ??
+          DateTimeRange(start: DateTime(now.year, now.month, 1), end: now),
       helpText: 'Pilih Rentang Tanggal Tagihan',
       saveText: 'Terapkan',
       cancelText: 'Batal',
@@ -137,41 +193,75 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final kosSettingsAsync = ref.watch(kosSettingsStreamProvider);
+    final kosSettings = kosSettingsAsync.asData?.value;
+    if (!_hasSyncedBanksFromFirestore && kosSettings != null) {
+      _hasSyncedBanksFromFirestore = true;
+      _bankAccounts
+        ..clear()
+        ..addAll(
+          kosSettings.bankAccounts.map((b) {
+            final colors = _bankColorsForName(b.bankName);
+            return _BankAccountItem(
+              bankName: b.bankName,
+              accountNumber: b.accountNumber,
+              accountHolder: b.accountHolder,
+              iconColor: colors.$1,
+              iconBg: colors.$2,
+            );
+          }),
+        );
+    }
+
     final bills =
-        ref.watch(ownerBillsStreamProvider).asData?.value ?? const <BillModel>[];
+        ref.watch(ownerBillsStreamProvider).asData?.value ??
+        const <BillModel>[];
 
     final pendingBills = bills
         .where((b) => b.status == BillStatuses.menungguVerifikasi)
         .toList();
-    final unpaidBills =
-        bills.where((b) => b.status == BillStatuses.belumBayar).toList();
-    final paidBills =
-        bills.where((b) => b.status == BillStatuses.lunas).toList();
+    final unpaidBills = bills
+        .where((b) => b.status == BillStatuses.belumBayar)
+        .toList();
+    final paidBills = bills
+        .where((b) => b.status == BillStatuses.lunas)
+        .toList();
 
-    final totalCashIn = paidBills.isNotEmpty
-        ? paidBills.fold<int>(0, (sum, b) => sum + b.amount)
-        : 24500000;
-    final paidCount = paidBills.isNotEmpty ? paidBills.length : 14;
+    final totalCashIn = paidBills.fold<int>(0, (sum, b) => sum + b.amount);
+    final paidCount = paidBills.length;
 
-    final pendingAmount = pendingBills.isNotEmpty
-        ? pendingBills.fold<int>(0, (sum, b) => sum + b.amount)
-        : 1500000;
-    final pendingCount = pendingBills.isNotEmpty ? pendingBills.length : 1;
+    final pendingAmount = pendingBills.fold<int>(0, (sum, b) => sum + b.amount);
+    final pendingCount = pendingBills.length;
 
-    final unpaidAmount = unpaidBills.isNotEmpty
-        ? unpaidBills.fold<int>(0, (sum, b) => sum + b.amount)
-        : 3200000;
-    final unpaidCount = unpaidBills.isNotEmpty ? unpaidBills.length : 2;
+    final unpaidAmount = unpaidBills.fold<int>(0, (sum, b) => sum + b.amount);
+    final unpaidCount = unpaidBills.length;
+    final unpaidTenantCount = unpaidBills
+        .map((b) => b.tenantUid.isNotEmpty ? b.tenantUid : b.roomId)
+        .toSet()
+        .length;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab_owner_create_bill',
+        backgroundColor: const Color(0xFF1E3A8A),
+        foregroundColor: Colors.white,
+        elevation: 3,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        onPressed: () => showOwnerCreateBillDialog(context, ref),
+        icon: const Icon(Icons.add_rounded, size: 20),
+        label: const Text(
+          'Terbitkan Tagihan',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(ownerBillsStreamProvider);
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
               // 1. Header Atas
               _buildHeader(context),
@@ -184,7 +274,6 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
               // 3. Hero Card Biru: Total Kas Masuk
               _buildTotalCashHeroCard(
                 totalCashIn: totalCashIn,
-                paidCount: paidCount,
               ),
               const SizedBox(height: 14),
 
@@ -192,12 +281,12 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
               _buildPaymentMethodsCard(context),
               const SizedBox(height: 14),
 
-              // 5. Dua Mini Card Ringkasan (Perlu Verifikasi & Jatuh Tempo)
+              // 5. Dua Mini Card Ringkasan (Perlu Verifikasi & Belum Dibayar)
               _buildMiniSummaryRow(
                 pendingAmount: pendingAmount,
                 pendingCount: pendingCount,
                 unpaidAmount: unpaidAmount,
-                unpaidCount: unpaidCount,
+                unpaidCount: unpaidTenantCount,
               ),
               const SizedBox(height: 14),
 
@@ -337,18 +426,19 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                 size: 23,
                 color: Color(0xFF475569),
               ),
-              Positioned(
-                top: 2,
-                right: 2,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFDC2626),
-                    shape: BoxShape.circle,
+              if (ref.watch(ownerHasUnreadNotificationProvider))
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFDC2626),
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -503,11 +593,13 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                         m,
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: (_selectedDateRange == null &&
+                          fontWeight:
+                              (_selectedDateRange == null &&
                                   _selectedMonth == m)
                               ? FontWeight.w700
                               : FontWeight.w500,
-                          color: (_selectedDateRange == null &&
+                          color:
+                              (_selectedDateRange == null &&
                                   _selectedMonth == m)
                               ? const Color(0xFF1D4ED8)
                               : const Color(0xFF1E293B),
@@ -596,7 +688,6 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
 
   Widget _buildTotalCashHeroCard({
     required int totalCashIn,
-    required int paidCount,
   }) {
     return Container(
       padding: const EdgeInsets.all(18),
@@ -646,33 +737,6 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
               letterSpacing: -0.5,
             ),
           ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.check_circle_outline,
-                  size: 13,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  '$paidCount Kamar Lunas',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -720,10 +784,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                     ),
                     Text(
                       'Penerimaan dana sewa & mutasi otomatis',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF64748B),
-                      ),
+                      style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                     ),
                   ],
                 ),
@@ -751,258 +812,52 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
           const SizedBox(height: 12),
 
           // Daftar Rekening / Metode Pembayaran Aktif
-          ..._bankAccounts.where((a) => a.isActive).map(
-                (acc) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _buildBankAccountRow(
-                    context,
-                    bankName: acc.bankName,
-                    accountNumber: acc.accountNumber,
-                    accountHolder: acc.accountHolder,
-                    iconColor: acc.iconColor,
-                    iconBg: acc.iconBg,
-                  ),
-                ),
+          if (_bankAccounts.where((a) => a.isActive).isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
-          const SizedBox(height: 4),
-
-          // Scan QRIS Instan Card
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.qr_code_2_rounded,
-                        size: 18,
-                        color: Color(0xFF2563EB),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Scan QRIS Instan',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF1E293B),
-                            ),
-                          ),
-                          Text(
-                            'NMID: ID1024305908916 • ${widget.kosName}',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Color(0xFF64748B),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Text(
-                        'GPN /\nQRIS',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1D4ED8),
-                          height: 1.1,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // Kotak QRIS Tengah
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 20,
+                    color: Color(0xFF64748B),
                   ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Belum ada rekening pembayaran. Ketuk ikon pengaturan di kanan atas untuk menambahkan rekening transfer kos.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                        height: 1.35,
+                      ),
+                    ),
                   ),
-                  child: Column(
-                    children: [
-                      const Text(
-                        'QRIS',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF1E293B),
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        width: 136,
-                        height: 136,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            SizedBox.expand(
-                              child: CustomPaint(painter: _BillQrPainter()),
-                            ),
-                            Container(
-                              width: 26,
-                              height: 26,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF2563EB),
-                                borderRadius: BorderRadius.circular(6),
-                                border:
-                                    Border.all(color: Colors.white, width: 2),
-                              ),
-                              child: const Icon(
-                                Icons.home_rounded,
-                                color: Colors.white,
-                                size: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Scan untuk bayar',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
+                ],
+              ),
+            )
+          else
+            ..._bankAccounts
+                .where((a) => a.isActive)
+                .map(
+                  (acc) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _buildBankAccountRow(
+                      context,
+                      bankName: acc.bankName,
+                      accountNumber: acc.accountNumber,
+                      accountHolder: acc.accountHolder,
+                      iconColor: acc.iconColor,
+                      iconBg: acc.iconBg,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
-
-                // Info Penerimaan Otomatis
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Penerimaan Otomatis',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF1E293B),
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        "Mendukung BCA Mobile, Livin', BRImo, GoPay, OVO, ShopeePay & DANA. Notifikasi masuk secara instan.",
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF64748B),
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Tombol Unduh QR & Layar Penuh
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('QRIS berhasil diunduh ke galeri!'),
-                            ),
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.download_rounded,
-                          size: 16,
-                          color: Color(0xFF1D4ED8),
-                        ),
-                        label: const Text(
-                          'Unduh QR',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1D4ED8),
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFEFF6FF),
-                          elevation: 0,
-                          minimumSize: const Size(0, 38),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () => _showFullScreenQris(context),
-                        icon: const Icon(
-                          Icons.fullscreen_rounded,
-                          size: 16,
-                          color: Colors.white,
-                        ),
-                        label: const Text(
-                          'Layar Penuh',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1D4ED8),
-                          elevation: 0,
-                          minimumSize: const Size(0, 38),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -1038,10 +893,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
             Container(
               width: 34,
               height: 34,
-              decoration: BoxDecoration(
-                color: iconBg,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
               child: Icon(
                 Icons.account_balance_rounded,
                 size: 17,
@@ -1200,7 +1052,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'Jatuh Tempo',
+                  'Belum Dibayar',
                   style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                 ),
                 const SizedBox(height: 2),
@@ -1254,10 +1106,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
             badgeCount: unpaidCount,
             badgeColor: const Color(0xFFDC2626),
           ),
-          _buildSegmentTabItem(
-            index: 2,
-            label: 'Lunas ($paidCount)',
-          ),
+          _buildSegmentTabItem(index: 2, label: 'Lunas ($paidCount)'),
         ],
       ),
     );
@@ -1309,8 +1158,10 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
               if (badgeCount != null && badgeCount > 0) ...[
                 const SizedBox(width: 4),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
                   decoration: BoxDecoration(
                     color: badgeColor ?? const Color(0xFF1D4ED8),
                     borderRadius: BorderRadius.circular(8),
@@ -1336,11 +1187,20 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
     BuildContext context,
     List<BillModel> pendingBills,
   ) {
-    final firstBill = pendingBills.isNotEmpty ? pendingBills.first : null;
-    final roomNumber = firstBill?.roomNumber ?? '204';
-    final tenantName = firstBill?.tenantName ?? 'Andi Pratama';
-    final amount = firstBill?.amount ?? 1500000;
-    final period = firstBill?.month ?? 'November 2024';
+    if (pendingBills.isEmpty) {
+      return _buildEmptyBillsSectionCard(
+        icon: Icons.verified_user_outlined,
+        iconColor: const Color(0xFF1D4ED8),
+        title: 'Perlu Diverifikasi Segera',
+        subtitle: 'Belum ada bukti pembayaran yang menunggu verifikasi.',
+      );
+    }
+
+    final firstBill = pendingBills.first;
+    final roomNumber = firstBill.roomNumber;
+    final tenantName = firstBill.tenantName ?? 'Penghuni';
+    final amount = firstBill.amount;
+    final period = firstBill.month;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1364,10 +1224,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
             const Spacer(),
             Text(
               '${pendingBills.isNotEmpty ? pendingBills.length : 1} transaksi',
-              style: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFF64748B),
-              ),
+              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
             ),
           ],
         ),
@@ -1427,8 +1284,10 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                     ),
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFEDD5),
                       borderRadius: BorderRadius.circular(10),
@@ -1527,7 +1386,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
               InkWell(
                 onTap: () => _showReceiptImageViewer(
                   context,
-                  proofUrl: firstBill?.proofUrl,
+                  proofUrl: firstBill.proofUrl,
                 ),
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
@@ -1541,11 +1400,26 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.asset(
-                          'assets/images/bukti_tf_sample.jpg',
-                          width: 46,
-                          height: 46,
-                          fit: BoxFit.cover,
+                        child: Builder(
+                          builder: (_) {
+                            final proofBytes = ImageProofHelper.decodeDataUri(
+                              firstBill.proofUrl,
+                            );
+                            if (proofBytes != null) {
+                              return Image.memory(
+                                proofBytes,
+                                width: 46,
+                                height: 46,
+                                fit: BoxFit.cover,
+                              );
+                            }
+                            return Image.asset(
+                              'assets/images/bukti_tf_sample.jpg',
+                              width: 46,
+                              height: 46,
+                              fit: BoxFit.cover,
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -1564,12 +1438,15 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 2),
-                            const Text(
-                              'Ukuran: 284 KB • Terbaca jelas',
-                              style: TextStyle(
+                            Text(
+                              firstBill.paymentNote ??
+                                  'Bukti transfer dari penghuni',
+                              style: const TextStyle(
                                 fontSize: 10,
                                 color: Color(0xFF64748B),
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 2),
                             const Row(
@@ -1606,14 +1483,12 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: () async {
-                        if (firstBill != null) {
-                          await ref
-                              .read(billsControllerProvider.notifier)
-                              .verifyBillPayment(
-                                billId: firstBill.id,
-                                approve: false,
-                              );
-                        }
+                        await ref
+                            .read(billsControllerProvider.notifier)
+                            .verifyBillPayment(
+                              billId: firstBill.id,
+                              approve: false,
+                            );
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
@@ -1649,14 +1524,12 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: () async {
-                        if (firstBill != null) {
-                          await ref
-                              .read(billsControllerProvider.notifier)
-                              .verifyBillPayment(
-                                billId: firstBill.id,
-                                approve: true,
-                              );
-                        }
+                        await ref
+                            .read(billsControllerProvider.notifier)
+                            .verifyBillPayment(
+                              billId: firstBill.id,
+                              approve: true,
+                            );
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
@@ -1705,7 +1578,16 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
     BuildContext context,
     List<BillModel> unpaidBills,
   ) {
-    final count = unpaidBills.isNotEmpty ? unpaidBills.length : 2;
+    if (unpaidBills.isEmpty) {
+      return _buildEmptyBillsSectionCard(
+        icon: Icons.event_available_rounded,
+        iconColor: const Color(0xFF15803D),
+        title: 'Belum Dibayar',
+        subtitle: 'Belum ada tagihan yang belum dibayar saat ini.',
+      );
+    }
+
+    final count = unpaidBills.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1718,7 +1600,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
             ),
             const SizedBox(width: 6),
             const Text(
-              'Jatuh Tempo & Menunggak',
+              'Belum Dibayar',
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
@@ -1733,7 +1615,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                '$count Kamar',
+                '$count Tagihan',
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
@@ -1744,330 +1626,194 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
           ],
         ),
         const SizedBox(height: 10),
-
-        // Kartu 1: Lewat Jatuh Tempo (Bima Sakti)
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            children: [
-              Row(
+        ...unpaidBills.map((bill) {
+          final tenant = bill.tenantName ?? 'Penghuni';
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      '105',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFFDC2626),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Bima Sakti',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                        Text(
-                          'Kamar 105 • Lantai 1',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  Row(
                     children: [
-                      const Text(
-                        'Rp 1.600.000',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFDC2626),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
+                        width: 42,
+                        height: 42,
                         decoration: BoxDecoration(
                           color: const Color(0xFFFEE2E2),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Text(
-                          'Lewat 3 Hari',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
+                        alignment: Alignment.center,
+                        child: Text(
+                          bill.roomNumber,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                             color: Color(0xFFDC2626),
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.calendar_today_outlined,
-                          size: 13,
-                          color: Color(0xFFDC2626),
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'Jatuh tempo: 8 Nov 2024',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF475569),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      'Tagihan ke-2',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF94A3B8),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content:
-                          Text('Pengingat WhatsApp dikirim ke Bima Sakti'),
-                    ),
-                  );
-                },
-                icon: const Icon(
-                  Icons.chat_bubble_outline_rounded,
-                  size: 15,
-                  color: Colors.white,
-                ),
-                label: const Text(
-                  'Ingatkan WA',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1D4ED8),
-                  elevation: 0,
-                  minimumSize: const Size(double.infinity, 38),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        // Kartu 2: Jatuh Tempo Hari Ini (Salsa Nadira)
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      '202',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFFDC2626),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Salsa Nadira',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                        Text(
-                          'Kamar 202 • Deluxe (Balkon)',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      const Text(
-                        'Rp 1.600.000',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFDC2626),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tenant,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                            Text(
+                              'Kamar ${bill.roomNumber} • Periode ${bill.month}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEE2E2),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          'Jatuh Tempo Hari Ini',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFFDC2626),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            CurrencyFormatter.formatRupiah(bill.amount),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFDC2626),
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 3),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEE2E2),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'Belum Bayar',
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFDC2626),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.calendar_today_outlined,
-                          size: 13,
-                          color: Color(0xFFDC2626),
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'Jatuh tempo: 8 Nov 2024',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF475569),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: () async {
+                      final ok = await ref
+                          .read(announcementsControllerProvider.notifier)
+                          .createAnnouncement(
+                            title: 'Pengingat Tagihan Kamar ${bill.roomNumber}',
+                            message:
+                                'Halo $tenant, tagihan sewa periode ${bill.month} sebesar ${CurrencyFormatter.formatRupiah(bill.amount)} belum dibayar. Mohon segera lakukan pembayaran melalui aplikasi KosKu.',
+                            category: 'Info Tagihan',
+                            targetUid: bill.tenantUid,
+                          );
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            ok
+                                ? 'Pengingat notifikasi berhasil dikirim ke $tenant (Kamar ${bill.roomNumber}).'
+                                : 'Gagal mengirim pengingat notifikasi.',
                           ),
+                          backgroundColor:
+                              ok ? AppColors.success : AppColors.danger,
                         ),
-                      ],
+                      );
+                    },
+                    icon: const Icon(
+                      Icons.notifications_active_outlined,
+                      size: 16,
+                      color: Colors.white,
                     ),
-                    Text(
-                      'Invoice otomatis terkirim',
+                    label: const Text(
+                      'Ingatkan',
                       style: TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF94A3B8),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content:
-                          Text('Pengingat WhatsApp dikirim ke Salsa Nadira'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1D4ED8),
+                      elevation: 0,
+                      minimumSize: const Size(double.infinity, 38),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
-                  );
-                },
-                icon: const Icon(
-                  Icons.chat_bubble_outline_rounded,
-                  size: 15,
-                  color: Colors.white,
-                ),
-                label: const Text(
-                  'Ingatkan WA',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
                   ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1D4ED8),
-                  elevation: 0,
-                  minimumSize: const Size(double.infinity, 38),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        }),
       ],
+    );
+  }
+
+  Widget _buildEmptyBillsSectionCard({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: iconColor, size: 22),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -2076,10 +1822,14 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
     List<BillModel> paidBills,
     int paidCount,
   ) {
-    final firstPaid = paidBills.isNotEmpty ? paidBills.first : null;
-    final roomNumber = firstPaid?.roomNumber ?? '101';
-    final tenantName = firstPaid?.tenantName ?? 'Dimas Aditya';
-    final amount = firstPaid?.amount ?? 1800000;
+    if (paidBills.isEmpty) {
+      return _buildEmptyBillsSectionCard(
+        icon: Icons.check_circle_outline_rounded,
+        iconColor: const Color(0xFF15803D),
+        title: 'Lunas Terkini',
+        subtitle: 'Belum ada tagihan yang tercatat lunas.',
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2102,7 +1852,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
             ),
             const Spacer(),
             Text(
-              'Lihat Semua ($paidCount)',
+              '$paidCount Transaksi',
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
@@ -2112,84 +1862,148 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            children: [
-              Row(
+        ...paidBills.map((paidBill) {
+          final roomNumber = paidBill.roomNumber;
+          final tenantName = paidBill.tenantName ?? 'Penghuni';
+          final amount = paidBill.amount;
+          final paidDateStr = DateFormatter.formatDate(
+            paidBill.paidAt ?? paidBill.dueDate,
+          );
+          final refCode = 'INV-${paidBill.month}-$roomNumber';
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      roomNumber,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF2563EB),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          tenantName,
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          roomNumber,
                           style: const TextStyle(
-                            fontSize: 14,
+                            fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF1E293B),
+                            color: Color(0xFF2563EB),
                           ),
                         ),
-                        const Text(
-                          'Transfer BNI • 1 Nov 2024',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF64748B),
-                          ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tenantName,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                            Text(
+                              'Periode ${paidBill.month} • $paidDateStr',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            CurrencyFormatter.formatRupiah(amount),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF1D4ED8),
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDCFCE7),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'Terverifikasi',
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF15803D),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  const SizedBox(height: 10),
+                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        CurrencyFormatter.formatRupiah(amount),
+                        'No. Ref: $refCode',
                         style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1D4ED8),
+                          fontSize: 10,
+                          color: Color(0xFF94A3B8),
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
+                      InkWell(
+                        onTap: () => _showReceiptImageViewer(
+                          context,
+                          proofUrl: paidBill.proofUrl,
                         ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFDCFCE7),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          'Terverifikasi',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF15803D),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.receipt_long_outlined,
+                                size: 13,
+                                color: Color(0xFF1D4ED8),
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                'Lihat Bukti',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1D4ED8),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -2197,57 +2011,9 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              const Divider(height: 1, color: Color(0xFFF1F5F9)),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'No. Ref: INV-202411-1010',
-                    style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
-                  ),
-                  InkWell(
-                    onTap: () => _showReceiptImageViewer(
-                      context,
-                      proofUrl: firstPaid?.proofUrl,
-                    ),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.receipt_long_outlined,
-                            size: 13,
-                            color: Color(0xFF1D4ED8),
-                          ),
-                          SizedBox(width: 4),
-                          Text(
-                            'Kuitansi Digital',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF1D4ED8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        }),
       ],
     );
   }
@@ -2273,7 +2039,9 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
     ];
 
     (Color, Color) bankColors(String name) {
-      if (name.contains('BCA') || name.contains('BRI') || name.contains('DANA')) {
+      if (name.contains('BCA') ||
+          name.contains('BRI') ||
+          name.contains('DANA')) {
         return (const Color(0xFF2563EB), const Color(0xFFEFF6FF));
       } else if (name.contains('BNI') || name.contains('Shopee')) {
         return (const Color(0xFFEA580C), const Color(0xFFFFF7ED));
@@ -2306,8 +2074,9 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                   return Container(
                     decoration: const BoxDecoration(
                       color: Colors.white,
-                      borderRadius:
-                          BorderRadius.vertical(top: Radius.circular(24)),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(24),
+                      ),
                     ),
                     child: Column(
                       children: [
@@ -2431,11 +2200,13 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                                       Switch(
                                         value: acc.isActive,
                                         activeThumbColor: Colors.white,
-                                        activeTrackColor:
-                                            const Color(0xFF1D4ED8),
+                                        activeTrackColor: const Color(
+                                          0xFF1D4ED8,
+                                        ),
                                         onChanged: (val) {
                                           setState(() => acc.isActive = val);
                                           setSheetState(() {});
+                                          _persistBankAccounts();
                                         },
                                       ),
                                       IconButton(
@@ -2451,6 +2222,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                                             _bankAccounts.removeAt(idx);
                                           });
                                           setSheetState(() {});
+                                          _persistBankAccounts();
                                         },
                                       ),
                                     ],
@@ -2516,19 +2288,21 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                                           fillColor: Colors.white,
                                           contentPadding:
                                               const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 10,
-                                          ),
+                                                horizontal: 12,
+                                                vertical: 10,
+                                              ),
                                           border: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             borderSide: const BorderSide(
                                               color: Color(0xFFCBD5E1),
                                             ),
                                           ),
                                           enabledBorder: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             borderSide: const BorderSide(
                                               color: Color(0xFFCBD5E1),
                                             ),
@@ -2573,34 +2347,37 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                                           fillColor: Colors.white,
                                           contentPadding:
                                               const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 10,
-                                          ),
+                                                horizontal: 12,
+                                                vertical: 10,
+                                              ),
                                           border: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             borderSide: const BorderSide(
                                               color: Color(0xFFCBD5E1),
                                             ),
                                           ),
                                           enabledBorder: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             borderSide: const BorderSide(
                                               color: Color(0xFFCBD5E1),
                                             ),
                                           ),
                                           focusedBorder: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             borderSide: const BorderSide(
                                               color: Color(0xFF2563EB),
                                               width: 1.5,
                                             ),
                                           ),
                                         ),
-                                        validator: (val) => (val == null ||
-                                                val.trim().isEmpty)
+                                        validator: (val) =>
+                                            (val == null || val.trim().isEmpty)
                                             ? 'Nomor rekening / HP wajib diisi.'
                                             : null,
                                       ),
@@ -2626,34 +2403,37 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                                           fillColor: Colors.white,
                                           contentPadding:
                                               const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 10,
-                                          ),
+                                                horizontal: 12,
+                                                vertical: 10,
+                                              ),
                                           border: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             borderSide: const BorderSide(
                                               color: Color(0xFFCBD5E1),
                                             ),
                                           ),
                                           enabledBorder: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             borderSide: const BorderSide(
                                               color: Color(0xFFCBD5E1),
                                             ),
                                           ),
                                           focusedBorder: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             borderSide: const BorderSide(
                                               color: Color(0xFF2563EB),
                                               width: 1.5,
                                             ),
                                           ),
                                         ),
-                                        validator: (val) => (val == null ||
-                                                val.trim().isEmpty)
+                                        validator: (val) =>
+                                            (val == null || val.trim().isEmpty)
                                             ? 'Nama pemilik rekening wajib diisi.'
                                             : null,
                                       ),
@@ -2664,11 +2444,14 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                                               .validate()) {
                                             return;
                                           }
-                                          final colors =
-                                              bankColors(selectedBank);
-                                          final rawHolder =
-                                              holderController.text.trim();
-                                          final formattedHolder = rawHolder
+                                          final colors = bankColors(
+                                            selectedBank,
+                                          );
+                                          final rawHolder = holderController
+                                              .text
+                                              .trim();
+                                          final formattedHolder =
+                                              rawHolder
                                                   .toLowerCase()
                                                   .startsWith('a.n')
                                               ? rawHolder
@@ -2677,8 +2460,9 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                                             _bankAccounts.add(
                                               _BankAccountItem(
                                                 bankName: selectedBank,
-                                                accountNumber:
-                                                    numberController.text.trim(),
+                                                accountNumber: numberController
+                                                    .text
+                                                    .trim(),
                                                 accountHolder: formattedHolder,
                                                 iconColor: colors.$1,
                                                 iconBg: colors.$2,
@@ -2687,8 +2471,10 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                                           });
                                           numberController.clear();
                                           setSheetState(() {});
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
+                                          _persistBankAccounts();
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
                                             SnackBar(
                                               content: Text(
                                                 '$selectedBank berhasil ditambahkan!',
@@ -2710,15 +2496,19 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                                           ),
                                         ),
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor:
-                                              const Color(0xFF1D4ED8),
+                                          backgroundColor: const Color(
+                                            0xFF1D4ED8,
+                                          ),
                                           foregroundColor: Colors.white,
                                           elevation: 0,
-                                          minimumSize:
-                                              const Size(double.infinity, 44),
+                                          minimumSize: const Size(
+                                            double.infinity,
+                                            44,
+                                          ),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -2738,103 +2528,6 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
           },
         );
       },
-    );
-  }
-
-  void _showFullScreenQris(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Align(
-                alignment: Alignment.topRight,
-                child: InkWell(
-                  onTap: () => Navigator.pop(dialogContext),
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF1F5F9),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 17,
-                      color: Color(0xFF64748B),
-                    ),
-                  ),
-                ),
-              ),
-              const Text(
-                'QRIS Pembayaran Kos',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1E293B),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                widget.kosName,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                width: 220,
-                height: 220,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: const Color(0xFFE2E8F0),
-                    width: 1.5,
-                  ),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox.expand(
-                      child: CustomPaint(painter: _BillQrPainter()),
-                    ),
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.white, width: 2.5),
-                      ),
-                      child: const Icon(
-                        Icons.home_rounded,
-                        color: Colors.white,
-                        size: 17,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'NMID: ID1024305908916',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF64748B),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
@@ -2858,28 +2551,45 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
                   minWidth: 280,
                 ),
                 child: (proofUrl != null && proofUrl.isNotEmpty)
-                    ? InteractiveViewer(
-                        minScale: 1,
-                        maxScale: 3.5,
-                        child: Image.network(
-                          proofUrl,
-                          fit: BoxFit.contain,
-                          loadingBuilder: (context, child, progress) {
-                            if (progress == null) return child;
-                            return Container(
-                              height: 260,
-                              color: Colors.white,
-                              child: const Center(
-                                child: CircularProgressIndicator(
-                                  color: Color(0xFF1D4ED8),
-                                ),
+                    ? Builder(
+                        builder: (_) {
+                          final proofBytes = ImageProofHelper.decodeDataUri(
+                            proofUrl,
+                          );
+                          if (proofBytes != null) {
+                            return InteractiveViewer(
+                              minScale: 1,
+                              maxScale: 3.5,
+                              child: Image.memory(
+                                proofBytes,
+                                fit: BoxFit.contain,
                               ),
                             );
-                          },
-                          errorBuilder: (_, _, _) => _buildEmptyProofBox(
-                            'Gagal memuat foto bukti transfer.',
-                          ),
-                        ),
+                          }
+                          return InteractiveViewer(
+                            minScale: 1,
+                            maxScale: 3.5,
+                            child: Image.network(
+                              proofUrl,
+                              fit: BoxFit.contain,
+                              loadingBuilder: (context, child, progress) {
+                                if (progress == null) return child;
+                                return Container(
+                                  height: 260,
+                                  color: Colors.white,
+                                  child: const Center(
+                                    child: CircularProgressIndicator(
+                                      color: Color(0xFF1D4ED8),
+                                    ),
+                                  ),
+                                );
+                              },
+                              errorBuilder: (_, _, _) => _buildEmptyProofBox(
+                                'Gagal memuat foto bukti transfer.',
+                              ),
+                            ),
+                          );
+                        },
                       )
                     : _buildEmptyProofBox(
                         'Belum ada foto bukti transfer yang diunggah penghuni.',
@@ -2961,7 +2671,6 @@ class _BankAccountItem {
     required this.accountHolder,
     required this.iconColor,
     required this.iconBg,
-    this.isActive = true,
   });
 
   final String bankName;
@@ -2969,54 +2678,5 @@ class _BankAccountItem {
   final String accountHolder;
   final Color iconColor;
   final Color iconBg;
-  bool isActive;
-}
-
-class _BillQrPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFF1E293B)
-      ..style = PaintingStyle.fill;
-
-    void drawFinder(double x, double y, double s) {
-      canvas.drawRect(Rect.fromLTWH(x, y, s, s), paint);
-      canvas.drawRect(
-        Rect.fromLTWH(x + s * 0.15, y + s * 0.15, s * 0.7, s * 0.7),
-        Paint()..color = Colors.white,
-      );
-      canvas.drawRect(
-        Rect.fromLTWH(x + s * 0.3, y + s * 0.3, s * 0.4, s * 0.4),
-        paint,
-      );
-    }
-
-    final cornerSize = size.width * 0.28;
-    drawFinder(0, 0, cornerSize);
-    drawFinder(size.width - cornerSize, 0, cornerSize);
-    drawFinder(0, size.height - cornerSize, cornerSize);
-
-    final step = size.width / 12;
-    for (int r = 0; r < 12; r++) {
-      for (int c = 0; c < 12; c++) {
-        final inTopLeft = r < 4 && c < 4;
-        final inTopRight = r < 4 && c > 7;
-        final inBottomLeft = r > 7 && c < 4;
-        if (inTopLeft || inTopRight || inBottomLeft) continue;
-
-        if ((r * 7 + c * 13 + (r * c)) % 3 == 0) {
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(c * step + 2, r * step + 2, step - 3, step - 3),
-              const Radius.circular(2),
-            ),
-            paint,
-          );
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool isActive = true;
 }

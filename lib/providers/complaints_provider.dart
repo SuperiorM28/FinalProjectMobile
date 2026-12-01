@@ -100,6 +100,7 @@ class ComplaintsController extends AsyncNotifier<void> {
     required String title,
     required String description,
     required String urgency,
+    String? photoUrl,
   }) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
@@ -109,6 +110,7 @@ class ComplaintsController extends AsyncNotifier<void> {
             title: title,
             description: description,
             urgency: urgency,
+            photoUrl: photoUrl,
           );
     });
     return !state.hasError;

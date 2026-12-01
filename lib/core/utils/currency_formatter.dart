@@ -13,21 +13,23 @@ abstract final class CurrencyFormatter {
     return _rupiahFormat.format(amount);
   }
 
-  /// Mengubah angka menjadi format ringkas, contoh: `Rp 24,5 jt`, `Rp 3,2 jt`.
+  /// Mengubah angka menjadi format ringkas akurat hingga 2 desimal,
+  /// contoh: `Rp 1,85 jt`, `Rp 1,8 jt`, `Rp 2 jt`, `Rp 50 rb`.
   static String formatCompactRupiah(num amount) {
+    String formatDecimal(double value) {
+      final fixed = value.toStringAsFixed(2);
+      final trimmed = fixed
+          .replaceFirst(RegExp(r'0+$'), '')
+          .replaceFirst(RegExp(r'\.$'), '');
+      return trimmed.replaceAll('.', ',');
+    }
+
     if (amount >= 1000000000) {
-      final val =
-          (amount / 1000000000).toStringAsFixed(1).replaceAll('.', ',');
-      final clean = val.endsWith(',0') ? val.substring(0, val.length - 2) : val;
-      return 'Rp $clean M';
+      return 'Rp ${formatDecimal(amount / 1000000000)} M';
     } else if (amount >= 1000000) {
-      final val = (amount / 1000000).toStringAsFixed(1).replaceAll('.', ',');
-      final clean = val.endsWith(',0') ? val.substring(0, val.length - 2) : val;
-      return 'Rp $clean jt';
+      return 'Rp ${formatDecimal(amount / 1000000)} jt';
     } else if (amount >= 1000) {
-      final val = (amount / 1000).toStringAsFixed(1).replaceAll('.', ',');
-      final clean = val.endsWith(',0') ? val.substring(0, val.length - 2) : val;
-      return 'Rp $clean rb';
+      return 'Rp ${formatDecimal(amount / 1000)} rb';
     }
     return formatRupiah(amount);
   }

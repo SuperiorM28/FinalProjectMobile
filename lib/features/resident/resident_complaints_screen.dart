@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_statuses.dart';
 import '../../core/utils/date_formatter.dart';
+import '../../core/utils/image_proof_helper.dart';
 import '../../models/complaint_model.dart';
 import '../../models/room_model.dart';
 import '../../models/user_model.dart';
@@ -26,13 +27,13 @@ Future<void> showResidentCreateComplaintDialog(
   final descriptionController = TextEditingController();
 
   String selectedCategory = 'Fasilitas Kamar';
-  String selectedUrgency = ComplaintUrgencies.sedang;
-  String? attachedProofLabel;
+  PickedProofImage? attachedPhoto;
+  bool isPickingPhoto = false;
 
   const categoryItems = <({String label, IconData icon})>[
     (label: 'Fasilitas Kamar', icon: Icons.bed_outlined),
     (label: 'Kamar Mandi / Air', icon: Icons.bathtub_outlined),
-    (label: 'Area Bersama / Wi-Fi', icon: Icons.wifi_rounded),
+    (label: 'Area Bersama / WiFi', icon: Icons.wifi_rounded),
     (label: 'Lainnya', icon: Icons.more_horiz_rounded),
   ];
 
@@ -58,497 +59,604 @@ Future<void> showResidentCreateComplaintDialog(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(24),
             ),
+            clipBehavior: Clip.antiAlias,
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
+              constraints: BoxConstraints(maxWidth: 420, maxHeight: maxHeight),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
                 child: Form(
                   key: formKey,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Baris Judul Modal & Tombol Tutup
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Buat Laporan Keluhan',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF0F172A),
-                              ),
-                            ),
-                          ),
-                          Material(
-                            color: ResidentPalette.softBlue,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () => Navigator.of(dialogContext).pop(),
-                              child: const SizedBox(
-                                width: 32,
-                                height: 32,
-                                child: Icon(
-                                  Icons.close_rounded,
-                                  size: 18,
-                                  color: Color(0xFF475569),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-
-                      // 1. Kategori Kendala (Grid 2x2)
-                      const Text(
-                        'Kategori Kendala',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _CategoryOptionButton(
-                              icon: categoryItems[0].icon,
-                              label: categoryItems[0].label,
-                              isSelected:
-                                  selectedCategory == categoryItems[0].label,
-                              onTap: () => setDialogState(() {
-                                selectedCategory = categoryItems[0].label;
-                              }),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _CategoryOptionButton(
-                              icon: categoryItems[1].icon,
-                              label: categoryItems[1].label,
-                              isSelected:
-                                  selectedCategory == categoryItems[1].label,
-                              onTap: () => setDialogState(() {
-                                selectedCategory = categoryItems[1].label;
-                              }),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _CategoryOptionButton(
-                              icon: categoryItems[2].icon,
-                              label: categoryItems[2].label,
-                              isSelected:
-                                  selectedCategory == categoryItems[2].label,
-                              onTap: () => setDialogState(() {
-                                selectedCategory = categoryItems[2].label;
-                              }),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _CategoryOptionButton(
-                              icon: categoryItems[3].icon,
-                              label: categoryItems[3].label,
-                              isSelected:
-                                  selectedCategory == categoryItems[3].label,
-                              onTap: () => setDialogState(() {
-                                selectedCategory = categoryItems[3].label;
-                              }),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-
-                      // 2. Unit Terdaftar Bar
+                      // Header Modal Bernuansa Biru Lembut + Ikon + Subjudul
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF3F6FC),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                        color: const Color(0xFFF7F9FD),
+                        padding: const EdgeInsets.fromLTRB(20, 18, 16, 16),
                         child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
-                              Icons.door_front_door_outlined,
-                              size: 18,
-                              color: ResidentPalette.primaryBlue,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Row(
+                                    children: [
+                                      Icon(
+                                        Icons.assignment_late_rounded,
+                                        size: 20,
+                                        color: ResidentPalette.deepRoyalBlue,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Buat Laporan Keluhan',
+                                          style: TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w800,
+                                            color: Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  const Text(
+                                    'Sampaikan kendala fasilitas kamar atau area kos Anda',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: Color(0xFF64748B),
+                                      height: 1.38,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                             const SizedBox(width: 8),
-                            const Text(
-                              'Unit Terdaftar:',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF475569),
-                              ),
-                            ),
-                            const Spacer(),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFDCE7FE),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                roomBadgeText,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F172A),
+                            Material(
+                              color: const Color(0xFFE4ECFB),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => Navigator.of(dialogContext).pop(),
+                                child: const SizedBox(
+                                  width: 34,
+                                  height: 34,
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                    color: Color(0xFF334155),
+                                  ),
                                 ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
 
-                      // 3. Input Judul Kendala
-                      const Text(
-                        'Judul Kendala',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: titleController,
-                        style: const TextStyle(fontSize: 13.5),
-                        decoration: InputDecoration(
-                          hintText: 'Contoh: Keran air bocor, AC tidak dingin',
-                          hintStyle: const TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 13,
-                          ),
-                          filled: true,
-                          fillColor: const Color(0xFFF8FAFC),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE2E8F0),
+                      // Isi Formulir Modal
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // 1. Kategori Kendala (Grid 2x2 Pill)
+                            const Text(
+                              'Kategori Kendala',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
                             ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE2E8F0),
-                            ),
-                          ),
-                        ),
-                        validator: (val) => (val == null || val.trim().isEmpty)
-                            ? 'Judul kendala wajib diisi.'
-                            : null,
-                      ),
-                      const SizedBox(height: 14),
-
-                      // 4. Input Deskripsi Kendala
-                      const Text(
-                        'Deskripsi Kendala',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: descriptionController,
-                        maxLines: 3,
-                        style: const TextStyle(fontSize: 13.5),
-                        decoration: InputDecoration(
-                          hintText:
-                              'Jelaskan detail kendala yang dialami secara singkat...',
-                          hintStyle: const TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 13,
-                          ),
-                          filled: true,
-                          fillColor: const Color(0xFFF8FAFC),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE2E8F0),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE2E8F0),
-                            ),
-                          ),
-                        ),
-                        validator: (val) => (val == null || val.trim().isEmpty)
-                            ? 'Deskripsi kendala wajib diisi.'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-
-                      // 5. Tingkat Urgensi
-                      const Text(
-                        'Tingkat Urgensi',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: ComplaintUrgencies.values.map((urg) {
-                            final active = selectedUrgency == urg;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: ChoiceChip(
-                                label: Text(
-                                  ComplaintUrgencies.label(urg),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: active
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _CategoryOptionButton(
+                                    icon: categoryItems[0].icon,
+                                    label: categoryItems[0].label,
+                                    isSelected: selectedCategory ==
+                                        categoryItems[0].label,
+                                    onTap: () => setDialogState(() {
+                                      selectedCategory = categoryItems[0].label;
+                                    }),
                                   ),
                                 ),
-                                selected: active,
-                                selectedColor: const Color(0xFFDCE7FE),
-                                onSelected: (_) {
-                                  setDialogState(() => selectedUrgency = urg);
-                                },
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _CategoryOptionButton(
+                                    icon: categoryItems[1].icon,
+                                    label: categoryItems[1].label,
+                                    isSelected: selectedCategory ==
+                                        categoryItems[1].label,
+                                    onTap: () => setDialogState(() {
+                                      selectedCategory = categoryItems[1].label;
+                                    }),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _CategoryOptionButton(
+                                    icon: categoryItems[2].icon,
+                                    label: categoryItems[2].label,
+                                    isSelected: selectedCategory ==
+                                        categoryItems[2].label,
+                                    onTap: () => setDialogState(() {
+                                      selectedCategory = categoryItems[2].label;
+                                    }),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _CategoryOptionButton(
+                                    icon: categoryItems[3].icon,
+                                    label: categoryItems[3].label,
+                                    isSelected: selectedCategory ==
+                                        categoryItems[3].label,
+                                    onTap: () => setDialogState(() {
+                                      selectedCategory = categoryItems[3].label;
+                                    }),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+
+                            // 2. Unit Terdaftar Bar
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
                               ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // 6. Foto Bukti Kendala (Opsional)
-                      const Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Foto Bukti Kendala',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                          Text(
-                            'Opsional',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Material(
-                        color: const Color(0xFFF1F5FF),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: const BorderSide(color: Color(0xFFBFDBFE)),
-                        ),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () async {
-                            final note = await _promptPhotoProofReference(
-                              dialogContext,
-                              initialValue: attachedProofLabel,
-                            );
-                            if (note != null) {
-                              setDialogState(() {
-                                attachedProofLabel =
-                                    note.trim().isEmpty ? null : note.trim();
-                              });
-                            }
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 16,
-                            ),
-                            child: attachedProofLabel == null
-                                ? const Column(
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.photo_camera_outlined,
-                                            color: ResidentPalette.primaryBlue,
-                                            size: 23,
-                                          ),
-                                          SizedBox(width: 8),
-                                          Icon(
-                                            Icons.add_photo_alternate_outlined,
-                                            color: ResidentPalette.primaryBlue,
-                                            size: 23,
-                                          ),
-                                        ],
-                                      ),
-                                      SizedBox(height: 8),
-                                      Text(
-                                        'Ambil Foto / Unggah Bukti',
-                                        style: TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w800,
-                                          color: ResidentPalette.deepRoyalBlue,
-                                        ),
-                                      ),
-                                      SizedBox(height: 2),
-                                      Text(
-                                        'JPG, PNG maksimal 5MB',
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          color: Color(0xFF64748B),
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                : Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.check_circle_rounded,
-                                        color: Color(0xFF15803D),
-                                        size: 22,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            const Text(
-                                              'Bukti Foto Terlampir',
-                                              style: TextStyle(
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.w800,
-                                                color: Color(0xFF15803D),
-                                              ),
-                                            ),
-                                            Text(
-                                              attachedProofLabel!,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                                color: Color(0xFF334155),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Hapus lampiran',
-                                        onPressed: () {
-                                          setDialogState(() {
-                                            attachedProofLabel = null;
-                                          });
-                                        },
-                                        icon: const Icon(
-                                          Icons.close_rounded,
-                                          size: 18,
-                                        ),
-                                      ),
-                                    ],
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5FF),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.door_front_door_outlined,
+                                    size: 18,
+                                    color: ResidentPalette.primaryBlue,
                                   ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-
-                      // 7. Tombol Kirim Laporan Keluhan
-                      SizedBox(
-                        height: 48,
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF0D47E1),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                                  const SizedBox(width: 8),
+                                  const Text(
+                                    'Unit Terdaftar:',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFDCE7FE),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      roomBadgeText,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          onPressed: isSubmitting
-                              ? null
-                              : () async {
-                                  if (!formKey.currentState!.validate()) return;
-                                  final rawDesc =
-                                      descriptionController.text.trim();
-                                  final fullDescription =
-                                      attachedProofLabel == null
-                                          ? rawDesc
-                                          : '$rawDesc\n[Bukti Foto: $attachedProofLabel]';
+                            const SizedBox(height: 16),
 
-                                  final ok = await ref
-                                      .read(
-                                        complaintsControllerProvider.notifier,
+                            // 3. Input Judul Kendala
+                            const Text(
+                              'Judul Kendala',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: titleController,
+                              style: const TextStyle(fontSize: 13.5),
+                              decoration: InputDecoration(
+                                hintText:
+                                    'Contoh: Keran air bocor, AC tidak dingin',
+                                hintStyle: const TextStyle(
+                                  color: Color(0xFF94A3B8),
+                                  fontSize: 13,
+                                ),
+                                filled: true,
+                                fillColor: const Color(0xFFFAFBFD),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFEFF3F8),
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFEFF3F8),
+                                  ),
+                                ),
+                              ),
+                              validator: (val) =>
+                                  (val == null || val.trim().isEmpty)
+                                      ? 'Judul kendala wajib diisi.'
+                                      : null,
+                            ),
+                            const SizedBox(height: 14),
+
+                            // 4. Input Deskripsi Kendala
+                            const Text(
+                              'Deskripsi Kendala',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: descriptionController,
+                              maxLines: 3,
+                              style: const TextStyle(fontSize: 13.5),
+                              decoration: InputDecoration(
+                                hintText:
+                                    'Jelaskan detail kendala yang dialami secara singkat...',
+                                hintStyle: const TextStyle(
+                                  color: Color(0xFF94A3B8),
+                                  fontSize: 13,
+                                ),
+                                filled: true,
+                                fillColor: const Color(0xFFFAFBFD),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFEFF3F8),
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFEFF3F8),
+                                  ),
+                                ),
+                              ),
+                              validator: (val) =>
+                                  (val == null || val.trim().isEmpty)
+                                      ? 'Deskripsi kendala wajib diisi.'
+                                      : null,
+                            ),
+                            const SizedBox(height: 16),
+
+                            // 5. Foto Bukti Kendala (Opsional)
+                            const Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Foto Bukti Kendala',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                                Text(
+                                  'Opsional',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Material(
+                              color: const Color(0xFFF0F4FF),
+                              borderRadius: BorderRadius.circular(16),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: isPickingPhoto || isSubmitting
+                                    ? null
+                                    : () async {
+                                        setDialogState(
+                                          () => isPickingPhoto = true,
+                                        );
+                                        try {
+                                          final picked =
+                                              await ImageProofHelper
+                                                  .pickAndCompress(
+                                            dialogContext,
+                                          );
+                                          if (picked != null &&
+                                              dialogContext.mounted) {
+                                            setDialogState(() {
+                                              attachedPhoto = picked;
+                                            });
+                                          }
+                                        } catch (e) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  'Gagal memuat foto: $e',
+                                                ),
+                                                backgroundColor:
+                                                    AppColors.danger,
+                                              ),
+                                            );
+                                          }
+                                        } finally {
+                                          if (dialogContext.mounted) {
+                                            setDialogState(
+                                              () => isPickingPhoto = false,
+                                            );
+                                          }
+                                        }
+                                      },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 16,
+                                  ),
+                                  child: isPickingPhoto
+                                      ? const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            vertical: 12,
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              SizedBox(
+                                                width: 18,
+                                                height: 18,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2.2,
+                                                  color: ResidentPalette
+                                                      .deepRoyalBlue,
+                                                ),
+                                              ),
+                                              SizedBox(width: 10),
+                                              Text(
+                                                'Memproses foto...',
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: ResidentPalette
+                                                      .deepRoyalBlue,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        )
+                                      : attachedPhoto == null
+                                          ? const Column(
+                                              children: [
+                                                Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    Icon(
+                                                      Icons
+                                                          .photo_camera_outlined,
+                                                      color: ResidentPalette
+                                                          .deepRoyalBlue,
+                                                      size: 22,
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Icon(
+                                                      Icons
+                                                          .add_photo_alternate_outlined,
+                                                      color: ResidentPalette
+                                                          .deepRoyalBlue,
+                                                      size: 22,
+                                                    ),
+                                                  ],
+                                                ),
+                                                SizedBox(height: 8),
+                                                Text(
+                                                  'Ambil Foto / Unggah Bukti',
+                                                  style: TextStyle(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: ResidentPalette
+                                                        .deepRoyalBlue,
+                                                  ),
+                                                ),
+                                                SizedBox(height: 2),
+                                                Text(
+                                                  'JPG, PNG maksimal 5MB',
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    color: Color(0xFF64748B),
+                                                  ),
+                                                ),
+                                              ],
+                                            )
+                                          : Row(
+                                              children: [
+                                                ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                  child: Image.memory(
+                                                    attachedPhoto!.bytes,
+                                                    width: 52,
+                                                    height: 52,
+                                                    fit: BoxFit.cover,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      const Text(
+                                                        'Bukti Foto Terlampir',
+                                                        style: TextStyle(
+                                                          fontSize: 12.5,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color:
+                                                              Color(0xFF15803D),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        '${attachedPhoto!.fileName} • ${attachedPhoto!.formattedSize}',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: const TextStyle(
+                                                          fontSize: 11.5,
+                                                          color:
+                                                              Color(0xFF334155),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      const Text(
+                                                        'Ketuk untuk ganti foto',
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: ResidentPalette
+                                                              .primaryBlue,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                IconButton(
+                                                  tooltip: 'Hapus lampiran',
+                                                  onPressed: () {
+                                                    setDialogState(() {
+                                                      attachedPhoto = null;
+                                                    });
+                                                  },
+                                                  icon: const Icon(
+                                                    Icons.close_rounded,
+                                                    size: 18,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+
+                            // 6. Tombol Kirim Laporan Keluhan
+                            SizedBox(
+                              height: 48,
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFF0D47E1),
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                onPressed: isSubmitting || isPickingPhoto
+                                    ? null
+                                    : () async {
+                                        if (!formKey.currentState!.validate()) {
+                                          return;
+                                        }
+                                        final ok = await ref
+                                            .read(
+                                              complaintsControllerProvider
+                                                  .notifier,
+                                            )
+                                            .createComplaint(
+                                              resident: resident,
+                                              category: selectedCategory,
+                                              title: titleController.text,
+                                              description:
+                                                  descriptionController.text
+                                                      .trim(),
+                                              urgency:
+                                                  ComplaintUrgencies.sedang,
+                                              photoUrl: attachedPhoto?.dataUri,
+                                            );
+                                        if (!dialogContext.mounted) return;
+                                        if (ok) {
+                                          Navigator.of(dialogContext).pop();
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Laporan keluhan berhasil dikirim!',
+                                              ),
+                                              backgroundColor:
+                                                  AppColors.success,
+                                            ),
+                                          );
+                                        } else {
+                                          final err = ref
+                                              .read(
+                                                complaintsControllerProvider,
+                                              )
+                                              .error;
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                err?.toString() ??
+                                                    'Gagal mengirim keluhan.',
+                                              ),
+                                              backgroundColor: AppColors.danger,
+                                            ),
+                                          );
+                                        }
+                                      },
+                                icon: isSubmitting
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.2,
+                                          color: Colors.white,
+                                        ),
                                       )
-                                      .createComplaint(
-                                        resident: resident,
-                                        category: selectedCategory,
-                                        title: titleController.text,
-                                        description: fullDescription,
-                                        urgency: selectedUrgency,
-                                      );
-                                  if (ok && dialogContext.mounted) {
-                                    Navigator.of(dialogContext).pop();
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Laporan keluhan berhasil dikirim!',
-                                        ),
-                                        backgroundColor: AppColors.success,
-                                      ),
-                                    );
-                                  }
-                                },
-                          icon: isSubmitting
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.2,
-                                    color: Colors.white,
+                                    : const Icon(Icons.send_outlined, size: 19),
+                                label: const Text(
+                                  'Kirim Laporan Keluhan',
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
                                   ),
-                                )
-                              : const Icon(Icons.send_outlined, size: 19),
-                          label: const Text(
-                            'Kirim Laporan Keluhan',
-                            style: TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
                     ],
@@ -572,64 +680,6 @@ String _formatRegisteredUnit(UserModel resident, RoomModel? room) {
   return 'Kamar $number';
 }
 
-Future<String?> _promptPhotoProofReference(
-  BuildContext context, {
-  String? initialValue,
-}) {
-  final controller = TextEditingController(text: initialValue ?? '');
-  return showDialog<String>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      title: const Text(
-        'Lampirkan Bukti Foto',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Tempel tautan foto (Google Drive / dokumentasi) atau nama file foto bukti kendala:',
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: controller,
-            decoration: const InputDecoration(
-              hintText: 'Contoh: foto_keran_bocor.jpg / link Drive',
-            ),
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () {
-                controller.text = 'dokumentasi_kendala.jpg';
-              },
-              icon: const Icon(Icons.image_outlined, size: 16),
-              label: const Text('Gunakan nama file foto kamera'),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Batal'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: ResidentPalette.primaryBlue,
-          ),
-          onPressed: () => Navigator.of(ctx).pop(controller.text),
-          child: const Text('Lampirkan'),
-        ),
-      ],
-    ),
-  );
-}
-
 class _CategoryOptionButton extends StatelessWidget {
   const _CategoryOptionButton({
     required this.icon,
@@ -646,20 +696,13 @@ class _CategoryOptionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isSelected ? const Color(0xFFDCE7FE) : const Color(0xFFF1F5F9),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: isSelected
-              ? const Color(0xFF93C5FD)
-              : const Color(0xFFE2E8F0),
-        ),
-      ),
+      color: isSelected ? const Color(0xFFDCE7FE) : const Color(0xFFF3F6FC),
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
               Icon(
@@ -676,7 +719,7 @@ class _CategoryOptionButton extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.8,
                     fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                     color: isSelected
                         ? ResidentPalette.primaryBlue
@@ -985,11 +1028,17 @@ class ResidentComplaintsScreen extends ConsumerWidget {
 
               return Column(
                 children: filteredItems.map((complaint) {
+                  final ticketCode = _formatTicketCode(complaint.id);
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _ComplaintTicketCard(
                       complaint: complaint,
-                      ticketCode: _formatTicketCode(complaint.id),
+                      ticketCode: ticketCode,
+                      onTap: () => showResidentComplaintDetailDialog(
+                        context,
+                        complaint,
+                        ticketCode,
+                      ),
                     ),
                   );
                 }).toList(),
@@ -1077,10 +1126,12 @@ class _ComplaintTicketCard extends StatelessWidget {
   const _ComplaintTicketCard({
     required this.complaint,
     required this.ticketCode,
+    required this.onTap,
   });
 
   final ComplaintModel complaint;
   final String ticketCode;
+  final VoidCallback onTap;
 
   ({IconData icon, List<Color> gradient}) _visualForCategory(String category) {
     final lower = category.toLowerCase();
@@ -1112,7 +1163,9 @@ class _ComplaintTicketCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isResolved = complaint.status == ComplaintStatuses.selesai;
     final isInProgress = complaint.status == ComplaintStatuses.diproses;
-    final hasPhotoAttachment = complaint.description.contains('[Bukti Foto:');
+    final photoBytes = ImageProofHelper.decodeDataUri(complaint.photoUrl);
+    final hasPhotoAttachment =
+        photoBytes != null || complaint.description.contains('[Bukti Foto:');
     final cleanDescription = complaint.description
         .replaceAll(RegExp(r'\n?\[Bukti Foto:.*?\]'), '')
         .trim();
@@ -1120,16 +1173,20 @@ class _ComplaintTicketCard extends StatelessWidget {
     final visual = _visualForCategory(complaint.category);
     final isDarkThumb = visual.gradient.first == const Color(0xFF1E293B);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
           // Baris Kode Tiket & Status Pill
           Row(
             children: [
@@ -1208,6 +1265,7 @@ class _ComplaintTicketCard extends StatelessWidget {
               Container(
                 width: 78,
                 height: 78,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: visual.gradient,
@@ -1217,31 +1275,35 @@ class _ComplaintTicketCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Center(
-                      child: isResolved
-                          ? Container(
-                              width: 34,
-                              height: 34,
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
+                    if (photoBytes != null)
+                      Image.memory(photoBytes, fit: BoxFit.cover)
+                    else
+                      Center(
+                        child: isResolved
+                            ? Container(
+                                width: 34,
+                                height: 34,
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.check_rounded,
+                                  color: Color(0xFF0F766E),
+                                  size: 20,
+                                ),
+                              )
+                            : Icon(
+                                visual.icon,
+                                size: 32,
+                                color: isDarkThumb
+                                    ? const Color(0xFFFBBF24)
+                                    : ResidentPalette.darkBlue,
                               ),
-                              child: const Icon(
-                                Icons.check_rounded,
-                                color: Color(0xFF0F766E),
-                                size: 20,
-                              ),
-                            )
-                          : Icon(
-                              visual.icon,
-                              size: 32,
-                              color: isDarkThumb
-                                  ? const Color(0xFFFBBF24)
-                                  : ResidentPalette.darkBlue,
-                            ),
-                    ),
-                    if (!isResolved && hasPhotoAttachment)
+                      ),
+                    if (hasPhotoAttachment)
                       Positioned(
                         right: 6,
                         bottom: 6,
@@ -1315,7 +1377,7 @@ class _ComplaintTicketCard extends StatelessWidget {
                           SizedBox(width: 5),
                           Expanded(
                             child: Text(
-                              'Telah diselesaikan oleh Pengelola / Teknisi Kos',
+                              'Telah diselesaikan oleh Pengelola Kos',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
@@ -1352,8 +1414,426 @@ class _ComplaintTicketCard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Icon(
+                Icons.visibility_outlined,
+                size: 14,
+                color: ResidentPalette.primaryBlue,
+              ),
+              SizedBox(width: 5),
+              Text(
+                'Lihat detail & bukti',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: ResidentPalette.primaryBlue,
+                ),
+              ),
+              SizedBox(width: 2),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: ResidentPalette.primaryBlue,
+              ),
+            ],
+          ),
         ],
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Dialog detail laporan keluhan & foto bukti yang sudah dikirim penghuni kepada pemilik.
+Future<void> showResidentComplaintDetailDialog(
+  BuildContext context,
+  ComplaintModel complaint,
+  String ticketCode,
+) {
+  final isResolved = complaint.status == ComplaintStatuses.selesai;
+  final isInProgress = complaint.status == ComplaintStatuses.diproses;
+  final photoBytes = ImageProofHelper.decodeDataUri(complaint.photoUrl);
+  final hasNetworkPhoto = photoBytes == null &&
+      (complaint.photoUrl?.startsWith('http://') == true ||
+          complaint.photoUrl?.startsWith('https://') == true);
+  final cleanDescription = complaint.description
+      .replaceAll(RegExp(r'\n?\[Bukti Foto:.*?\]'), '')
+      .trim();
+
+  return showDialog<void>(
+    context: context,
+    barrierColor: Colors.black54,
+    builder: (dialogContext) {
+      final maxHeight = MediaQuery.of(dialogContext).size.height * 0.85;
+      return Dialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 430, maxHeight: maxHeight),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Header
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: isResolved
+                            ? const Color(0xFFCCFBF1)
+                            : const Color(0xFFDBEAFE),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Icon(
+                        isResolved
+                            ? Icons.check_circle_rounded
+                            : Icons.report_problem_outlined,
+                        size: 20,
+                        color: isResolved
+                            ? const Color(0xFF0F766E)
+                            : ResidentPalette.primaryBlue,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Detail Laporan Keluhan',
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          Text(
+                            '$ticketCode • Kamar ${complaint.roomNumber}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      color: const Color(0xFF475569),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // Status & Kategori Pill
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isResolved
+                            ? const Color(0xFFCCFBF1)
+                            : (isInProgress
+                                ? const Color(0xFFE0F2FE)
+                                : const Color(0xFFDBEAFE)),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        isResolved
+                            ? '✓ Selesai'
+                            : '● ${ComplaintStatuses.label(complaint.status)}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: isResolved
+                              ? const Color(0xFF0F766E)
+                              : (isInProgress
+                                  ? const Color(0xFF0369A1)
+                                  : ResidentPalette.primaryBlue),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        complaint.category,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // Judul & Deskripsi
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        complaint.title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      if (cleanDescription.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          cleanDescription,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF475569),
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 10),
+                        child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+                      ),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule_rounded,
+                            size: 14,
+                            color: Color(0xFF64748B),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Dilaporkan: ${DateFormatter.formatDateTime(complaint.createdAt)} WIB',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF64748B),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (isResolved && complaint.resolvedAt != null) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.check_circle_outline_rounded,
+                              size: 14,
+                              color: Color(0xFF0F766E),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Diselesaikan: ${DateFormatter.formatDateTime(complaint.resolvedAt!)} WIB',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF0F766E),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+                const Text(
+                  'Foto Bukti Keluhan',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                if (photoBytes != null || hasNetworkPhoto)
+                  GestureDetector(
+                    onTap: () {
+                      showDialog<void>(
+                        context: dialogContext,
+                        barrierColor: Colors.black87,
+                        builder: (zoomCtx) => Dialog(
+                          backgroundColor: Colors.transparent,
+                          insetPadding: const EdgeInsets.all(12),
+                          child: Stack(
+                            alignment: Alignment.topRight,
+                            children: [
+                              InteractiveViewer(
+                                minScale: 0.8,
+                                maxScale: 4.0,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: photoBytes != null
+                                      ? Image.memory(
+                                          photoBytes,
+                                          fit: BoxFit.contain,
+                                        )
+                                      : Image.network(
+                                          complaint.photoUrl!,
+                                          fit: BoxFit.contain,
+                                        ),
+                                ),
+                              ),
+                              IconButton(
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.black54,
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () => Navigator.of(zoomCtx).pop(),
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                    child: Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            width: double.infinity,
+                            constraints: const BoxConstraints(maxHeight: 260),
+                            color: const Color(0xFFF1F5F9),
+                            child: photoBytes != null
+                                ? Image.memory(photoBytes, fit: BoxFit.contain)
+                                : Image.network(
+                                    complaint.photoUrl!,
+                                    fit: BoxFit.contain,
+                                  ),
+                          ),
+                        ),
+                        Positioned(
+                          right: 8,
+                          bottom: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.65),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.zoom_in_rounded,
+                                  color: Colors.white,
+                                  size: 14,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Ketuk untuk perbesar',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 18,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.image_not_supported_outlined,
+                          size: 20,
+                          color: Color(0xFF94A3B8),
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Tidak ada foto bukti yang dilampirkan pada keluhan ini.',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 18),
+
+                SizedBox(
+                  height: 44,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: ResidentPalette.deepRoyalBlue,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text(
+                      'Tutup',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }

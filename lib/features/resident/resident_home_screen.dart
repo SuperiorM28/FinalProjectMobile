@@ -14,6 +14,7 @@ import '../../models/user_model.dart';
 import '../../providers/announcements_provider.dart';
 import '../../providers/bills_provider.dart';
 import '../../providers/complaints_provider.dart';
+import '../../providers/kos_settings_provider.dart';
 import '../../providers/rooms_provider.dart';
 import 'join_room_sheet.dart';
 import 'resident_bills_screen.dart';
@@ -41,8 +42,8 @@ class _ResidentHomeScreenState extends ConsumerState<ResidentHomeScreen> {
     final pendingBillsCount = ref.watch(residentUnpaidBillsBadgeProvider);
     final activeComplaintsCount =
         ref.watch(residentActiveComplaintsBadgeProvider);
-    final announcements =
-        ref.watch(announcementsStreamProvider).asData?.value ?? const [];
+    final personalNotifications =
+        ref.watch(residentPersonalNotificationsProvider);
     final room = ref.watch(residentRoomProvider).asData?.value;
 
     const titles = <String>[
@@ -51,7 +52,7 @@ class _ResidentHomeScreenState extends ConsumerState<ResidentHomeScreen> {
       'Keluhan Penghuni',
     ];
 
-    final hasNotificationDot = announcements.isNotEmpty || pendingBillsCount > 0;
+    final hasNotificationDot = ref.watch(residentHasUnreadNotificationProvider);
 
     final pages = <Widget>[
       _ResidentDashboardTab(
@@ -120,9 +121,18 @@ class _ResidentHomeScreenState extends ConsumerState<ResidentHomeScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Pengumuman Kos',
-            onPressed: () =>
-                showResidentAnnouncementsSheet(context, announcements),
+            tooltip: 'Notifikasi',
+            onPressed: () {
+              final sig = ref.read(residentNotificationSignatureProvider);
+              ref.read(residentSeenNotificationProvider.notifier).markSeen(sig);
+              showResidentAnnouncementsSheet(
+                context,
+                personalNotifications,
+                title: 'Notifikasi',
+                emptyMessage: 'Belum ada notifikasi pengingat tagihan.',
+                headerIcon: Icons.notifications_active_outlined,
+              );
+            },
             icon: Badge(
               isLabelVisible: hasNotificationDot,
               smallSize: 8,
@@ -245,17 +255,28 @@ class _ResidentDashboardTab extends ConsumerWidget {
         ref.watch(residentBillsStreamProvider).asData?.value ?? const [];
     final complaints =
         ref.watch(residentComplaintsStreamProvider).asData?.value ?? const [];
-    final announcements =
-        ref.watch(announcementsStreamProvider).asData?.value ?? const [];
+    final announcements = ref.watch(residentBroadcastsProvider);
+    final kosSettings = ref.watch(kosSettingsStreamProvider).asData?.value;
+    final displayKosName = resident.hasRoom
+        ? (room?.kosName ??
+            ((kosSettings?.kosName.isNotEmpty ?? false)
+                ? kosSettings!.kosName
+                : 'Kos Anda'))
+        : 'Belum terhubung ke kos';
 
     final featuredBill = _pickFeaturedBill(bills);
+    final currentMonthKey = DateFormatter.toYearMonthKey(DateTime.now());
+    final currentMonthBills =
+        bills.where((b) => b.month == currentMonthKey).toList();
+    final monthBills = currentMonthBills.isNotEmpty
+        ? currentMonthBills
+        : (featuredBill != null
+            ? bills.where((b) => b.month == featuredBill.month).toList()
+            : const <BillModel>[]);
     final featuredComplaint = _pickFeaturedComplaint(complaints);
     final activeComplaintCount = complaints
         .where((c) => c.status != ComplaintStatuses.selesai)
         .length;
-    final hasUnreadBadge = announcements.isNotEmpty ||
-        bills.any((b) => b.status == BillStatuses.belumBayar);
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
@@ -263,10 +284,8 @@ class _ResidentDashboardTab extends ConsumerWidget {
         _GreetingHeaderSection(
           resident: resident,
           room: room,
-          hasNotificationDot: hasUnreadBadge,
+          kosName: displayKosName,
           onTapJoinRoom: () => showJoinRoomSheet(context, resident: resident),
-          onTapNotification: () =>
-              showResidentAnnouncementsSheet(context, announcements),
         ),
         const SizedBox(height: 16),
 
@@ -290,6 +309,7 @@ class _ResidentDashboardTab extends ConsumerWidget {
         // 4. Kartu Tagihan Bulan Ini
         _MonthlyBillFeaturedCard(
           bill: featuredBill,
+          monthBills: monthBills,
           room: room,
           hasRoom: resident.hasRoom,
           onPayTap: (bill) =>
@@ -401,16 +421,14 @@ class _GreetingHeaderSection extends StatelessWidget {
   const _GreetingHeaderSection({
     required this.resident,
     required this.room,
-    required this.hasNotificationDot,
+    required this.kosName,
     required this.onTapJoinRoom,
-    required this.onTapNotification,
   });
 
   final UserModel resident;
   final RoomModel? room;
-  final bool hasNotificationDot;
+  final String kosName;
   final VoidCallback onTapJoinRoom;
-  final VoidCallback onTapNotification;
 
   @override
   Widget build(BuildContext context) {
@@ -490,60 +508,15 @@ class _GreetingHeaderSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              const Text(
-                'Kost Griya Harmoni Sentosa',
-                style: TextStyle(
+              Text(
+                kosName,
+                style: const TextStyle(
                   fontSize: 13.5,
                   color: Color(0xFF64748B),
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Material(
-            color: const Color(0xFFE8EEF9),
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTapNotification,
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Center(
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      const Icon(
-                        Icons.notifications_none_rounded,
-                        color: Color(0xFF1E293B),
-                        size: 22,
-                      ),
-                      if (hasNotificationDot)
-                        Positioned(
-                          right: -1,
-                          top: -1,
-                          child: Container(
-                            width: 9,
-                            height: 9,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFDC2626),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xFFE8EEF9),
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
           ),
         ),
       ],
@@ -741,6 +714,7 @@ class _AnnouncementHighlightBanner extends StatelessWidget {
 class _MonthlyBillFeaturedCard extends StatelessWidget {
   const _MonthlyBillFeaturedCard({
     required this.bill,
+    required this.monthBills,
     required this.room,
     required this.hasRoom,
     required this.onPayTap,
@@ -749,6 +723,7 @@ class _MonthlyBillFeaturedCard extends StatelessWidget {
   });
 
   final BillModel? bill;
+  final List<BillModel> monthBills;
   final RoomModel? room;
   final bool hasRoom;
   final ValueChanged<BillModel> onPayTap;
@@ -758,6 +733,16 @@ class _MonthlyBillFeaturedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activeBill = bill;
+    final unpaidMonthBills = monthBills
+        .where((b) => b.status == BillStatuses.belumBayar)
+        .toList();
+    final hasUnpaid = unpaidMonthBills.isNotEmpty;
+    final hasMultipleMonthBills = monthBills.length > 1;
+    final allUnpaidAreExtra =
+        hasUnpaid && unpaidMonthBills.every((b) => b.isAdditionalCharge);
+    final isExtraBill =
+        allUnpaidAreExtra ||
+        (!hasMultipleMonthBills && (activeBill?.isAdditionalCharge ?? false));
 
     // Hitung badge sisa hari / status tagihan
     String badgeText = 'Tidak Ada Tagihan';
@@ -766,25 +751,36 @@ class _MonthlyBillFeaturedCard extends StatelessWidget {
     IconData badgeIcon = Icons.check_circle_outline;
 
     if (activeBill != null) {
-      if (activeBill.status == BillStatuses.belumBayar) {
-        final now = DateTime.now();
-        final today = DateTime(now.year, now.month, now.day);
-        final due = DateTime(
-          activeBill.dueDate.year,
-          activeBill.dueDate.month,
-          activeBill.dueDate.day,
-        );
-        final diffDays = due.difference(today).inDays;
-
-        badgeBg = const Color(0xFFFEE2E2);
-        badgeFg = const Color(0xFFDC2626);
-        badgeIcon = Icons.timer_outlined;
-        if (diffDays < 0) {
-          badgeText = 'Lewat ${-diffDays} Hari';
-        } else if (diffDays == 0) {
-          badgeText = 'Hari Ini';
+      if (hasUnpaid || activeBill.status == BillStatuses.belumBayar) {
+        if (isExtraBill) {
+          badgeBg = const Color(0xFFFEE2E2);
+          badgeFg = const Color(0xFFDC2626);
+          badgeIcon = Icons.receipt_long_outlined;
+          badgeText = 'Belum Bayar';
         } else {
-          badgeText = 'Sisa $diffDays Hari';
+          final rentDueBill = unpaidMonthBills
+                  .where((b) => !b.isAdditionalCharge)
+                  .firstOrNull ??
+              activeBill;
+          final now = DateTime.now();
+          final today = DateTime(now.year, now.month, now.day);
+          final due = DateTime(
+            rentDueBill.dueDate.year,
+            rentDueBill.dueDate.month,
+            rentDueBill.dueDate.day,
+          );
+          final diffDays = due.difference(today).inDays;
+
+          badgeBg = const Color(0xFFFEE2E2);
+          badgeFg = const Color(0xFFDC2626);
+          badgeIcon = Icons.timer_outlined;
+          if (diffDays < 0) {
+            badgeText = 'Lewat ${-diffDays} Hari';
+          } else if (diffDays == 0) {
+            badgeText = 'Hari Ini';
+          } else {
+            badgeText = 'Sisa $diffDays Hari';
+          }
         }
       } else if (activeBill.status == BillStatuses.menungguVerifikasi) {
         badgeBg = AppColors.warningContainer;
@@ -800,27 +796,63 @@ class _MonthlyBillFeaturedCard extends StatelessWidget {
     }
 
     final periodTitle = activeBill != null
-        ? 'Periode ${DateFormatter.formatYearMonth(activeBill.month)}'
+        ? (unpaidMonthBills.length == 1 && unpaidMonthBills.first.isAdditionalCharge
+            ? unpaidMonthBills.first.displayExtraTitle
+            : (!hasMultipleMonthBills && activeBill.isAdditionalCharge
+                ? activeBill.displayExtraTitle
+                : 'Periode ${DateFormatter.formatYearMonth(activeBill.month)}'))
         : 'Periode ${DateFormatter.formatYearMonth(DateFormatter.toYearMonthKey(DateTime.now()))}';
 
-    final displayAmount = activeBill != null
-        ? CurrencyFormatter.formatRupiah(activeBill.amount)
+    final targetBillsForAmount =
+        hasUnpaid ? unpaidMonthBills : monthBills;
+    final totalDisplayAmount = targetBillsForAmount.isNotEmpty
+        ? targetBillsForAmount.fold<int>(0, (acc, b) => acc + b.amount)
+        : (activeBill?.amount ?? room?.monthlyPrice ?? 0);
+
+    final displayAmount = activeBill != null || monthBills.isNotEmpty
+        ? CurrencyFormatter.formatRupiah(totalDisplayAmount)
         : (room != null
             ? CurrencyFormatter.formatRupiah(room!.monthlyPrice)
             : 'Rp 0');
 
-    final dueSubtitle = activeBill != null
-        ? (activeBill.status == BillStatuses.lunas
-            ? 'Tagihan periode ini sudah lunas'
-            : 'Jatuh tempo: ${DateFormatter.formatDate(activeBill.dueDate)}')
-        : (hasRoom
-            ? 'Belum ada tagihan baru yang diterbitkan pemilik'
-            : 'Hubungkan kamar untuk melihat tagihan bulanan');
+    final String dueSubtitle;
+    if (activeBill == null) {
+      dueSubtitle = hasRoom
+          ? 'Belum ada tagihan baru yang diterbitkan pemilik'
+          : 'Hubungkan kamar untuk melihat tagihan bulanan';
+    } else if (hasUnpaid) {
+      final unpaidCount = unpaidMonthBills.length;
+      if (allUnpaidAreExtra) {
+        dueSubtitle = unpaidCount == 1
+            ? 'Tanggal tagihan: ${DateFormatter.formatDate(unpaidMonthBills.first.dueDate)}'
+            : '$unpaidCount tagihan belum dibayar';
+      } else {
+        final rentDueBill = unpaidMonthBills
+                .where((b) => !b.isAdditionalCharge)
+                .firstOrNull ??
+            activeBill;
+        dueSubtitle = unpaidCount > 1
+            ? '$unpaidCount tagihan belum dibayar • Jatuh tempo: ${DateFormatter.formatDate(rentDueBill.dueDate)}'
+            : 'Jatuh tempo: ${DateFormatter.formatDate(rentDueBill.dueDate)}';
+      }
+    } else if (activeBill.status == BillStatuses.lunas) {
+      dueSubtitle = hasMultipleMonthBills
+          ? 'Semua ${monthBills.length} tagihan bulan ini sudah lunas'
+          : (activeBill.isAdditionalCharge
+              ? 'Tagihan tambahan ini sudah lunas'
+              : 'Tagihan periode ini sudah lunas');
+    } else {
+      dueSubtitle = activeBill.isAdditionalCharge
+          ? 'Tanggal tagihan: ${DateFormatter.formatDate(activeBill.dueDate)}'
+          : 'Jatuh tempo: ${DateFormatter.formatDate(activeBill.dueDate)}';
+    }
 
     final dueSubtitleColor = activeBill == null
         ? const Color(0xFF64748B)
         : (activeBill.status == BillStatuses.belumBayar
-            ? const Color(0xFFDC2626)
+            ? (isExtraBill
+                ? const Color(0xFF475569)
+                : const Color(0xFFDC2626))
             : (activeBill.status == BillStatuses.menungguVerifikasi
                 ? AppColors.warning
                 : AppColors.success));
@@ -862,9 +894,9 @@ class _MonthlyBillFeaturedCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'TAGIHAN BULAN INI',
-                      style: TextStyle(
+                    Text(
+                      isExtraBill ? 'TAGIHAN' : 'TAGIHAN BULAN INI',
+                      style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
@@ -952,52 +984,52 @@ class _MonthlyBillFeaturedCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 48,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: ResidentPalette.primaryBlue,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+          if (activeBill?.status != BillStatuses.menungguVerifikasi) ...[
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 48,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ResidentPalette.primaryBlue,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-              ),
-              onPressed: () {
-                if (!hasRoom) {
-                  onJoinRoomTap();
-                  return;
-                }
-                if (activeBill != null &&
-                    activeBill.status == BillStatuses.belumBayar) {
-                  onPayTap(activeBill);
-                  return;
-                }
-                onViewBillsTap();
-              },
-              icon: Icon(
-                !hasRoom
-                    ? Icons.vpn_key_outlined
-                    : (activeBill?.status == BillStatuses.belumBayar
-                        ? Icons.payments_outlined
-                        : Icons.receipt_long_outlined),
-                size: 20,
-              ),
-              label: Text(
-                !hasRoom
-                    ? 'Masukkan Kode Kamar'
-                    : (activeBill?.status == BillStatuses.belumBayar
-                        ? 'Bayar & Kirim Bukti Transfer'
-                        : (activeBill?.status == BillStatuses.menungguVerifikasi
-                            ? 'Lihat Status Verifikasi'
-                            : 'Lihat Riwayat Tagihan')),
-                style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
+                onPressed: () {
+                  if (!hasRoom) {
+                    onJoinRoomTap();
+                    return;
+                  }
+                  if (activeBill != null &&
+                      activeBill.status == BillStatuses.belumBayar) {
+                    onPayTap(activeBill);
+                    return;
+                  }
+                  onViewBillsTap();
+                },
+                icon: Icon(
+                  !hasRoom
+                      ? Icons.vpn_key_outlined
+                      : (activeBill?.status == BillStatuses.belumBayar
+                          ? Icons.payments_outlined
+                          : Icons.receipt_long_outlined),
+                  size: 20,
+                ),
+                label: Text(
+                  !hasRoom
+                      ? 'Masukkan Kode Kamar'
+                      : (activeBill?.status == BillStatuses.belumBayar
+                          ? 'Bayar & Kirim Bukti Transfer'
+                          : 'Lihat Riwayat Tagihan'),
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

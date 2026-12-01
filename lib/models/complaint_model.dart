@@ -17,6 +17,7 @@ class ComplaintModel {
     required this.description,
     required this.urgency,
     required this.status,
+    this.photoUrl,
     required this.createdAt,
     this.resolvedAt,
   });
@@ -31,6 +32,7 @@ class ComplaintModel {
   final String description;
   final String urgency; // 'rendah', 'sedang', 'tinggi', atau 'darurat'
   final String status; // 'menunggu', 'diproses', atau 'selesai'
+  final String? photoUrl;
   final DateTime createdAt;
   final DateTime? resolvedAt;
 
@@ -58,6 +60,7 @@ class ComplaintModel {
     final rawTenantName = map['tenantName']?.toString().trim();
     final rawUrgency = map['urgency']?.toString().trim();
     final rawStatus = map['status']?.toString().trim();
+    final rawPhotoUrl = map['photoUrl']?.toString().trim();
 
     return ComplaintModel(
       id: (id ?? map['id']?.toString() ?? '').trim(),
@@ -76,6 +79,8 @@ class ComplaintModel {
       status: ComplaintStatuses.values.contains(rawStatus)
           ? rawStatus!
           : ComplaintStatuses.menunggu,
+      photoUrl:
+          (rawPhotoUrl == null || rawPhotoUrl.isEmpty) ? null : rawPhotoUrl,
       createdAt: _parseDateTime(map['createdAt']),
       resolvedAt: _parseNullableDateTime(map['resolvedAt']),
     );
@@ -100,6 +105,7 @@ class ComplaintModel {
       'description': description,
       'urgency': urgency,
       'status': status,
+      'photoUrl': photoUrl,
       'createdAt': Timestamp.fromDate(createdAt),
       'resolvedAt': resolvedAt != null ? Timestamp.fromDate(resolvedAt!) : null,
     };
@@ -116,6 +122,7 @@ class ComplaintModel {
     String? description,
     String? urgency,
     String? status,
+    Object? photoUrl = _unset,
     DateTime? createdAt,
     Object? resolvedAt = _unset,
   }) {
@@ -132,6 +139,8 @@ class ComplaintModel {
       description: description ?? this.description,
       urgency: urgency ?? this.urgency,
       status: status ?? this.status,
+      photoUrl:
+          identical(photoUrl, _unset) ? this.photoUrl : photoUrl as String?,
       createdAt: createdAt ?? this.createdAt,
       resolvedAt: identical(resolvedAt, _unset)
           ? this.resolvedAt

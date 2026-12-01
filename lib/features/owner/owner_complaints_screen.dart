@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_statuses.dart';
+import '../../core/utils/image_proof_helper.dart';
 import '../../models/complaint_model.dart';
 import '../../models/user_model.dart';
+import '../../providers/announcements_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/complaints_provider.dart';
 
@@ -35,84 +37,6 @@ class OwnerComplaintsScreen extends ConsumerStatefulWidget {
 class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
   int _selectedSegment = 0; // 0 = Perlu Tindakan, 1 = Selesai
 
-  /// Data contoh awal saat Firestore belum memiliki keluhan agar tampilan langsung interaktif.
-  final List<_ComplaintDisplayItem> _sampleComplaints = [
-    _ComplaintDisplayItem(
-      id: 'sample-102',
-      roomNumber: '102',
-      tenantName: 'Rina Safitri',
-      title: 'AC Bocor & Menetes',
-      categoryShort: 'Fasilitas',
-      categoryDetail: 'Fasilitas Kamar',
-      description:
-          'Air AC menetes deras ke kasur sejak jam 2 malam, unit outdoor bunyi berdengung keras.',
-      urgency: ComplaintUrgencies.darurat,
-      status: ComplaintStatuses.menunggu,
-      timeLabel: '45 menit lalu',
-      hasPhoto: true,
-      photoAsset: 'assets/images/kost_default.jpg',
-    ),
-    _ComplaintDisplayItem(
-      id: 'sample-204',
-      roomNumber: '204',
-      tenantName: 'Budi Santoso',
-      title: 'Lampu Kamar Mandi Mati',
-      categoryShort: 'Kelistrikan',
-      categoryDetail: 'Kelistrikan Kamar',
-      description:
-          'Lampu kamar mandi mati mendadak sejak sore, saklar agak longgar tidak mau menyala.',
-      urgency: ComplaintUrgencies.sedang,
-      status: ComplaintStatuses.menunggu,
-      timeLabel: '2 jam lalu',
-      hasPhoto: false,
-    ),
-    _ComplaintDisplayItem(
-      id: 'sample-105',
-      roomNumber: '105',
-      tenantName: 'Aditya Pratama',
-      title: 'Keran Wastafel Patah / Rembes',
-      categoryShort: 'Sanitasi',
-      categoryDetail: 'Saluran & Sanitasi',
-      description:
-          'Keran wastafel patah saat diputar dan air merembes membasahi lantai.',
-      urgency: ComplaintUrgencies.darurat,
-      status: ComplaintStatuses.menunggu,
-      timeLabel: '4 jam lalu',
-      hasPhoto: false,
-    ),
-    _ComplaintDisplayItem(
-      id: 'sample-101',
-      roomNumber: '101',
-      tenantName: 'Dimas Aditya',
-      title: 'Wi-Fi Kamar Tidak Stabil',
-      categoryShort: 'Internet',
-      categoryDetail: 'Jaringan & Wi-Fi',
-      description:
-          'Sinyal Wi-Fi lantai 1 sering putus-nyambung sejak kemarin malam.',
-      urgency: ComplaintUrgencies.sedang,
-      status: ComplaintStatuses.selesai,
-      timeLabel: '1 hari lalu',
-      hasPhoto: false,
-    ),
-    _ComplaintDisplayItem(
-      id: 'sample-202',
-      roomNumber: '202',
-      tenantName: 'Salsa Nadira',
-      title: 'Kunci Pintu Balkon Macet',
-      categoryShort: 'Keamanan',
-      categoryDetail: 'Pintu & Kunci',
-      description:
-          'Slot kunci pintu balkon susah dikunci dari dalam dan berbunyi keras.',
-      urgency: ComplaintUrgencies.sedang,
-      status: ComplaintStatuses.selesai,
-      timeLabel: '2 hari lalu',
-      hasPhoto: false,
-    ),
-  ];
-
-  /// Tambahan hitungan riwayat selesai historis untuk mode contoh agar sesuai ringkasan (12).
-  static const int _historicalResolvedOffset = 10;
-
   String _formatRelativeTime(DateTime dt) {
     final diff = DateTime.now().difference(dt);
     if (diff.inMinutes < 1) return 'Baru saja';
@@ -125,6 +49,7 @@ class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
     List<ComplaintModel> items,
   ) {
     return items.map((c) {
+      final hasPhoto = c.photoUrl != null && c.photoUrl!.trim().isNotEmpty;
       return _ComplaintDisplayItem(
         id: c.id,
         roomNumber: c.roomNumber,
@@ -136,46 +61,30 @@ class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
         urgency: c.urgency,
         status: c.status,
         timeLabel: _formatRelativeTime(c.createdAt),
-        hasPhoto: false,
+        hasPhoto: hasPhoto,
+        photoUrl: c.photoUrl,
         rawComplaint: c,
       );
     }).toList();
   }
 
   Future<void> _markAsResolved(_ComplaintDisplayItem item) async {
-    if (item.rawComplaint != null) {
-      final ok = await ref
-          .read(complaintsControllerProvider.notifier)
-          .updateComplaintStatus(
-            complaintId: item.rawComplaint!.id,
-            newStatus: ComplaintStatuses.selesai,
-          );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              ok
-                  ? 'Keluhan Kamar ${item.roomNumber} ditandai selesai.'
-                  : 'Gagal memperbarui status keluhan.',
-            ),
-          ),
+    final raw = item.rawComplaint;
+    if (raw == null) return;
+    final ok = await ref
+        .read(complaintsControllerProvider.notifier)
+        .updateComplaintStatus(
+          complaintId: raw.id,
+          newStatus: ComplaintStatuses.selesai,
         );
-      }
-      return;
-    }
-
-    setState(() {
-      final index = _sampleComplaints.indexWhere((c) => c.id == item.id);
-      if (index != -1) {
-        _sampleComplaints[index] = _sampleComplaints[index].copyWith(
-          status: ComplaintStatuses.selesai,
-        );
-      }
-    });
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Keluhan Kamar ${item.roomNumber} ditandai selesai.'),
+          content: Text(
+            ok
+                ? 'Keluhan Kamar ${item.roomNumber} ditandai selesai.'
+                : 'Gagal memperbarui status keluhan.',
+          ),
         ),
       );
     }
@@ -237,32 +146,60 @@ class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
                 borderRadius: BorderRadius.circular(14),
                 child: AspectRatio(
                   aspectRatio: 4 / 3,
-                  child: item.photoAsset != null
-                      ? Image.asset(
+                  child: Builder(
+                    builder: (_) {
+                      final memoryBytes =
+                          ImageProofHelper.decodeDataUri(item.photoUrl);
+                      if (memoryBytes != null) {
+                        return InteractiveViewer(
+                          minScale: 1,
+                          maxScale: 3.5,
+                          child: Image.memory(
+                            memoryBytes,
+                            fit: BoxFit.contain,
+                          ),
+                        );
+                      }
+                      if (item.photoUrl != null &&
+                          item.photoUrl!.startsWith('http')) {
+                        return InteractiveViewer(
+                          minScale: 1,
+                          maxScale: 3.5,
+                          child: Image.network(
+                            item.photoUrl!,
+                            fit: BoxFit.contain,
+                          ),
+                        );
+                      }
+                      if (item.photoAsset != null) {
+                        return Image.asset(
                           item.photoAsset!,
                           fit: BoxFit.cover,
-                        )
-                      : Container(
-                          color: const Color(0xFFF1F5F9),
-                          child: const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.image_outlined,
-                                size: 42,
-                                color: Color(0xFF94A3B8),
+                        );
+                      }
+                      return Container(
+                        color: const Color(0xFFF1F5F9),
+                        child: const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.image_outlined,
+                              size: 42,
+                              color: Color(0xFF94A3B8),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'Foto bukti keluhan belum tersedia',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF64748B),
                               ),
-                              SizedBox(height: 8),
-                              Text(
-                                'Foto bukti keluhan belum tersedia',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
+                      );
+                    },
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -295,10 +232,8 @@ class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
     final firestoreItems =
         complaintsAsync.asData?.value ?? const <ComplaintModel>[];
 
-    final bool usingSample = firestoreItems.isEmpty;
-    final List<_ComplaintDisplayItem> allItems = usingSample
-        ? _sampleComplaints
-        : _mapFirestoreComplaints(firestoreItems);
+    final List<_ComplaintDisplayItem> allItems =
+        _mapFirestoreComplaints(firestoreItems);
 
     final pendingItems =
         allItems.where((c) => c.status != ComplaintStatuses.selesai).toList();
@@ -306,9 +241,7 @@ class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
         allItems.where((c) => c.status == ComplaintStatuses.selesai).toList();
 
     final pendingCount = pendingItems.length;
-    final resolvedDisplayCount = usingSample
-        ? resolvedItems.length + _historicalResolvedOffset
-        : resolvedItems.length;
+    final resolvedDisplayCount = resolvedItems.length;
 
     final visibleItems = _selectedSegment == 0 ? pendingItems : resolvedItems;
 
@@ -516,18 +449,19 @@ class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
                 size: 23,
                 color: Color(0xFF475569),
               ),
-              Positioned(
-                top: 2,
-                right: 2,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFDC2626),
-                    shape: BoxShape.circle,
+              if (ref.watch(ownerHasUnreadNotificationProvider))
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFDC2626),
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -1098,23 +1032,40 @@ class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
                                 children: [
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(10),
-                                    child: item.photoAsset != null
-                                        ? Image.asset(
+                                    child: Builder(
+                                      builder: (_) {
+                                        final memoryBytes =
+                                            ImageProofHelper.decodeDataUri(
+                                          item.photoUrl,
+                                        );
+                                        if (memoryBytes != null) {
+                                          return Image.memory(
+                                            memoryBytes,
+                                            width: 44,
+                                            height: 44,
+                                            fit: BoxFit.cover,
+                                          );
+                                        }
+                                        if (item.photoAsset != null) {
+                                          return Image.asset(
                                             item.photoAsset!,
                                             width: 44,
                                             height: 44,
                                             fit: BoxFit.cover,
-                                          )
-                                        : Container(
-                                            width: 44,
-                                            height: 44,
-                                            color: const Color(0xFFE2E8F0),
-                                            child: const Icon(
-                                              Icons.image_outlined,
-                                              size: 20,
-                                              color: Color(0xFF64748B),
-                                            ),
+                                          );
+                                        }
+                                        return Container(
+                                          width: 44,
+                                          height: 44,
+                                          color: const Color(0xFFE2E8F0),
+                                          child: const Icon(
+                                            Icons.image_outlined,
+                                            size: 20,
+                                            color: Color(0xFF64748B),
                                           ),
+                                        );
+                                      },
+                                    ),
                                   ),
                                   Container(
                                     width: 22,
@@ -1326,6 +1277,7 @@ class _ComplaintDisplayItem {
     required this.timeLabel,
     required this.hasPhoto,
     this.photoAsset,
+    this.photoUrl,
     this.rawComplaint,
   });
 
@@ -1341,6 +1293,7 @@ class _ComplaintDisplayItem {
   final String timeLabel;
   final bool hasPhoto;
   final String? photoAsset;
+  final String? photoUrl;
   final ComplaintModel? rawComplaint;
 
   _ComplaintDisplayItem copyWith({
@@ -1359,6 +1312,7 @@ class _ComplaintDisplayItem {
       timeLabel: timeLabel,
       hasPhoto: hasPhoto,
       photoAsset: photoAsset,
+      photoUrl: photoUrl,
       rawComplaint: rawComplaint,
     );
   }
