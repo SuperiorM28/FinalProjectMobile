@@ -1,6 +1,5 @@
 part of '../resident_bills_screen.dart';
 
-/// Dialog detail & bukti pembayaran yang sudah dikirim penghuni kepada pemilik.
 Future<void> showResidentBillProofDialog(
   BuildContext context,
   BillModel bill,
@@ -33,7 +32,7 @@ Future<void> showResidentBillProofDialog(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header
+
                 Row(
                   children: [
                     Container(
@@ -87,7 +86,6 @@ Future<void> showResidentBillProofDialog(
                 ),
                 const SizedBox(height: 14),
 
-                // Ringkasan tagihan
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(

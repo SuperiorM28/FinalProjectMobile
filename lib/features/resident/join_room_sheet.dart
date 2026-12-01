@@ -14,7 +14,6 @@ import 'resident_info_dialog.dart';
 
 part 'widgets/join_room_scanner_page.dart';
 
-/// Menampilkan modal onboarding "Gabung Kamar Kos" selaras dengan UI/UX KosKu Resident.
 Future<void> showJoinRoomSheet(
   BuildContext context, {
   required UserModel resident,
@@ -98,7 +97,6 @@ class _JoinRoomSheetState extends ConsumerState<JoinRoomSheet> {
     final picked = await _imagePicker.pickImage(source: ImageSource.gallery);
     if (picked == null) return null;
 
-    // 1. Pada Android/iOS, coba ML Kit via MobileScannerController.analyzeImage dulu.
     if (!kIsWeb && picked.path.isNotEmpty) {
       MobileScannerController? analyzerController;
       try {
@@ -114,13 +112,12 @@ class _JoinRoomSheetState extends ConsumerState<JoinRoomSheet> {
           return nativeCode;
         }
       } catch (_) {
-        // Lanjut ke fallback decoder pure-Dart di bawah.
+
       } finally {
         await analyzerController?.dispose();
       }
     }
 
-    // 2. Fallback lintas platform (Chrome Web & Mobile) menggunakan zxing2 + image.
     final bytes = await picked.readAsBytes();
     return _decodeQrFromImageBytes(bytes);
   }
@@ -255,7 +252,7 @@ class _JoinRoomSheetState extends ConsumerState<JoinRoomSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 1. Header Modal Bernuansa Biru Lembut (seragam dengan modal Resident lain)
+
                 Container(
                   color: const Color(0xFFF7F9FD),
                   padding: const EdgeInsets.fromLTRB(20, 18, 16, 16),
@@ -322,14 +319,13 @@ class _JoinRoomSheetState extends ConsumerState<JoinRoomSheet> {
                   ),
                 ),
 
-                // 2. Konten Formulir Gabung Kamar
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Info Akun Penghuni
+
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -383,7 +379,6 @@ class _JoinRoomSheetState extends ConsumerState<JoinRoomSheet> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Label & Pintasan Tempel Kode
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -428,7 +423,6 @@ class _JoinRoomSheetState extends ConsumerState<JoinRoomSheet> {
                       ),
                       const SizedBox(height: 6),
 
-                      // Input Kode Undangan
                       TextFormField(
                         controller: _codeController,
                         textCapitalization: TextCapitalization.characters,
@@ -491,7 +485,6 @@ class _JoinRoomSheetState extends ConsumerState<JoinRoomSheet> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Pilihan Pindai QR (Kamera & Galeri)
                       const Text(
                         'Pindai Undangan Kode QR',
                         style: TextStyle(
@@ -525,7 +518,6 @@ class _JoinRoomSheetState extends ConsumerState<JoinRoomSheet> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Catatan Format QR
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -562,7 +554,6 @@ class _JoinRoomSheetState extends ConsumerState<JoinRoomSheet> {
                       ),
                       const SizedBox(height: 18),
 
-                      // Tombol Utama Hubungkan Kamar
                       SizedBox(
                         height: 48,
                         child: FilledButton.icon(

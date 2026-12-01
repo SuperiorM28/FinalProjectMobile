@@ -1,6 +1,3 @@
-// File konfigurasi Firebase untuk proyek KosKu (Target: Android & Chrome Web - Project ID: kosku-520b9).
-// Dihasilkan melalui FlutterFire CLI (`flutterfire configure --project=kosku-520b9 --platforms=android,web`).
-
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;

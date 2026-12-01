@@ -1,7 +1,7 @@
 part of '../owner_home_screen.dart';
 
 extension _OwnerDashboardSections on _OwnerDashboardTab {
-  // 2. Hero Card Info Kos & Tombol QR Code
+
   Widget _buildKosHeroCard(
     BuildContext context,
     WidgetRef ref, {
@@ -20,7 +20,7 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
         children: [
           Row(
             children: [
-              // Icon Rumah / Gedung
+
               Container(
                 width: 38,
                 height: 38,
@@ -36,7 +36,6 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
               ),
               const SizedBox(width: 10),
 
-              // Info Kos
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,7 +63,6 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
                 ),
               ),
 
-              // Badge Mode Pemilik
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -95,7 +93,6 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
           ),
           const SizedBox(height: 12),
 
-          // Sub-Box Putih: Undang Cepat & Tombol QR
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -184,7 +181,6 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
     );
   }
 
-  // 3. Grid 2x2 Metric Cards
   Widget _buildMetricsGrid({
     required String displayIncomeStr,
     required String displayUnpaidStr,
@@ -200,7 +196,7 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
       children: [
         Row(
           children: [
-            // Card 1: Pemasukan Bulan Ini
+
             Expanded(
               child: _MetricCard(
                 icon: Icons.payments_outlined,
@@ -216,7 +212,6 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
             ),
             const SizedBox(width: 12),
 
-            // Card 2: Tunggakan Tertunda
             Expanded(
               child: _MetricCard(
                 icon: Icons.receipt_long_outlined,
@@ -236,7 +231,7 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
         const SizedBox(height: 12),
         Row(
           children: [
-            // Card 3: Tingkat Okupansi
+
             Expanded(
               child: _MetricCard(
                 icon: Icons.bed_outlined,
@@ -265,7 +260,6 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
             ),
             const SizedBox(width: 12),
 
-            // Card 4: Keluhan Aktif
             Expanded(
               child: _MetricCard(
                 icon: Icons.support_agent_outlined,
@@ -286,7 +280,6 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
     );
   }
 
-  // 4. Aksi Cepat
   Widget _buildQuickActions(BuildContext context, WidgetRef ref) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,7 +308,7 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
         const SizedBox(height: 10),
         Row(
           children: [
-            // Tambah Kamar
+
             Expanded(
               child: _QuickActionButton(
                 icon: Icons.add_home_work_rounded,
@@ -333,7 +326,6 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
             ),
             const SizedBox(width: 12),
 
-            // Kirim Broadcast
             Expanded(
               child: _QuickActionButton(
                 icon: Icons.mark_email_unread_outlined,
@@ -353,7 +345,7 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
         const SizedBox(height: 10),
         Row(
           children: [
-            // Tata Tertib Kos
+
             Expanded(
               child: _QuickActionButton(
                 icon: Icons.gavel_rounded,
@@ -371,7 +363,6 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
             ),
             const SizedBox(width: 12),
 
-            // Kontak & Darurat
             Expanded(
               child: _QuickActionButton(
                 icon: Icons.contact_phone_outlined,

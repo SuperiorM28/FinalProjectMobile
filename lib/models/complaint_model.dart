@@ -4,7 +4,6 @@ import '../core/constants/app_statuses.dart';
 
 const Object _unset = Object();
 
-/// Model data laporan keluhan fasilitas pada koleksi `complaints`.
 class ComplaintModel {
   const ComplaintModel({
     required this.id,
@@ -30,8 +29,8 @@ class ComplaintModel {
   final String category;
   final String title;
   final String description;
-  final String urgency; // 'rendah', 'sedang', 'tinggi', atau 'darurat'
-  final String status; // 'menunggu', 'diproses', atau 'selesai'
+  final String urgency;
+  final String status;
   final String? photoUrl;
   final DateTime createdAt;
   final DateTime? resolvedAt;

@@ -7,12 +7,10 @@ import '../models/room_model.dart';
 import '../models/user_model.dart';
 import 'auth_provider.dart';
 
-/// Memantau daftar seluruh kamar kos secara real-time (digunakan pada layar Pemilik).
 final roomsStreamProvider = StreamProvider<List<RoomModel>>((ref) {
   return ref.watch(firestoreServiceProvider).watchRooms();
 });
 
-/// Memantau detail kamar milik penghuni yang sedang login (berdasarkan `roomId`).
 final residentRoomProvider = StreamProvider<RoomModel?>((ref) {
   final user = ref.watch(currentUserProfileProvider).asData?.value;
   final roomId = user?.roomId;
@@ -22,7 +20,6 @@ final residentRoomProvider = StreamProvider<RoomModel?>((ref) {
   return ref.watch(firestoreServiceProvider).watchRoomById(roomId);
 });
 
-/// Controller Riverpod untuk pengelolaan kamar (Pemilik) & onboarding kamar via kode undangan (Penghuni).
 class RoomsController extends AsyncNotifier<void> {
   @override
   FutureOr<void> build() {}

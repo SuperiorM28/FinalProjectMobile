@@ -8,7 +8,6 @@ import '../../core/constants/app_statuses.dart';
 import '../../providers/auth_provider.dart';
 import 'register_screen.dart';
 
-/// Layar masuk utama aplikasi KosKu sesuai desain referensi KosKu v2.4.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -39,7 +38,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final success = await ref.read(authControllerProvider.notifier).signIn(
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .signIn(
           email: _emailController.text.trim(),
           password: _passwordController.text,
         );
@@ -127,10 +128,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ? 'Format alamat email tidak valid.'
           : 'Gagal mengirim email reset kata sandi (${e.code}).';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(msg),
-          backgroundColor: AppColors.danger,
-        ),
+        SnackBar(content: Text(msg), backgroundColor: AppColors.danger),
       );
     }
   }
@@ -142,10 +140,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }) {
     return InputDecoration(
       hintText: hintText,
-      hintStyle: const TextStyle(
-        color: Color(0xFF64748B),
-        fontSize: 13.5,
-      ),
+      hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 13.5),
       filled: true,
       fillColor: _inputFill,
       prefixIcon: Icon(prefixIcon, color: const Color(0xFF64748B), size: 20),
@@ -187,7 +182,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Ikon / Logo Brand KosKu
+
                   Center(
                     child: Container(
                       width: 78,
@@ -216,7 +211,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 18),
 
-                  // 2. Judul KosKu. dengan titik bulat rapat tanpa spasi
                   Text.rich(
                     TextSpan(
                       style: const TextStyle(
@@ -263,7 +257,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 22),
 
-                  // 3. Pemilih Mode Peran (Pemilik Kost vs Penghuni)
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
@@ -280,8 +273,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             onTap: isLoading
                                 ? null
                                 : () => setState(() {
-                                      _selectedRole = UserRoles.pemilik;
-                                    }),
+                                    _selectedRole = UserRoles.pemilik;
+                                  }),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -293,8 +286,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             onTap: isLoading
                                 ? null
                                 : () => setState(() {
-                                      _selectedRole = UserRoles.penghuni;
-                                    }),
+                                    _selectedRole = UserRoles.penghuni;
+                                  }),
                           ),
                         ),
                       ],
@@ -302,7 +295,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 18),
 
-                  // 4. Kartu Form Login Putih
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -311,7 +303,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       border: Border.all(color: const Color(0xFFE8EEF5)),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                          color: const Color(0xFF0F172A)
+                              .withValues(alpha: 0.04),
                           blurRadius: 20,
                           offset: const Offset(0, 6),
                         ),
@@ -372,8 +365,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                                 InkWell(
                                   borderRadius: BorderRadius.circular(6),
-                                  onTap:
-                                      isLoading ? null : _handleForgotPassword,
+                                  onTap: isLoading
+                                      ? null
+                                      : _handleForgotPassword,
                                   child: const Padding(
                                     padding: EdgeInsets.symmetric(
                                       horizontal: 2,
@@ -430,59 +424,59 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 return null;
                               },
                             ),
-                          const SizedBox(height: 20),
+                            const SizedBox(height: 20),
 
-                          // Tombol Masuk Sekarang
-                          SizedBox(
-                            height: 50,
-                            child: FilledButton(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: _royalBlue,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                            SizedBox(
+                              height: 50,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: _royalBlue,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  elevation: 2,
+                                  shadowColor: _royalBlue.withValues(
+                                    alpha: 0.35,
+                                  ),
                                 ),
-                                elevation: 2,
-                                shadowColor: _royalBlue.withValues(alpha: 0.35),
-                              ),
-                              onPressed: isLoading ? null : _handleLogin,
-                              child: isLoading
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.4,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          'Masuk Sekarang',
-                                          style: TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w800,
+                                onPressed: isLoading ? null : _handleLogin,
+                                child: isLoading
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.4,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            'Masuk Sekarang',
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w800,
+                                            ),
                                           ),
-                                        ),
-                                        SizedBox(width: 8),
-                                        Icon(
-                                          Icons.arrow_forward_rounded,
-                                          size: 19,
-                                        ),
-                                      ],
-                                    ),
+                                          SizedBox(width: 8),
+                                          Icon(
+                                            Icons.arrow_forward_rounded,
+                                            size: 19,
+                                          ),
+                                        ],
+                                      ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  ),
                   const SizedBox(height: 20),
 
-                  // 5. Tautan Daftar Sekarang
                   Wrap(
                     alignment: WrapAlignment.center,
                     crossAxisAlignment: WrapCrossAlignment.center,

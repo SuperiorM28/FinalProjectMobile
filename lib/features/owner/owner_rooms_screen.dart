@@ -22,7 +22,6 @@ part 'widgets/owner_room_card.dart';
 part 'widgets/owner_rooms_dialogs.dart';
 part 'widgets/owner_room_form_dialog.dart';
 
-/// Layar manajemen daftar kamar khusus peran `pemilik`.
 class OwnerRoomsScreen extends ConsumerStatefulWidget {
   const OwnerRoomsScreen({
     super.key,
@@ -50,7 +49,7 @@ class OwnerRoomsScreen extends ConsumerStatefulWidget {
 class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
-  String? _selectedFilter; // null = Semua, 'terisi', 'kosong', 'perbaikan'
+  String? _selectedFilter;
 
   @override
   void dispose() {
@@ -69,7 +68,6 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
     final complaints =
         ref.watch(ownerComplaintsStreamProvider).asData?.value ?? const <ComplaintModel>[];
 
-    // Bangun daftar tampilan (dari Firestore jika ada, atau data contoh sesuai desain)
     final allDisplayRooms = _buildDisplayRooms(rooms, bills, complaints);
 
     final totalCount = allDisplayRooms.length;
@@ -81,7 +79,6 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
     final occupancyPercent =
         totalCount > 0 ? ((occupiedCount / totalCount) * 100).round() : 0;
 
-    // Filter berdasarkan chip & pencarian
     final filteredRooms = allDisplayRooms.where((item) {
       if (_selectedFilter != null) {
         if (_selectedFilter == RoomStatuses.terisi) {
@@ -105,13 +102,12 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // 1. Header Atas
+
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
               child: _buildHeader(context),
             ),
 
-            // 2. Konten Scrollable
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async {
@@ -122,7 +118,7 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 2, 16, 96),
                   children: [
-                    // Kartu Okupansi Kamar
+
                     _buildOccupancyCard(
                       occupancyPercent: occupancyPercent,
                       occupiedCount: occupiedCount,
@@ -131,11 +127,9 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    // Search Bar
                     _buildSearchBar(),
                     const SizedBox(height: 12),
 
-                    // Filter Chips Row
                     _buildFilterChips(
                       totalCount: totalCount,
                       occupiedCount: occupiedCount,
@@ -143,7 +137,6 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Daftar Kartu Kamar
                     if (filteredRooms.isEmpty)
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -769,7 +762,6 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
       }).toList();
     }
 
-    // Saat Firestore belum memiliki data kamar, tampilkan daftar kosong (bukan data dummy).
     return const [];
   }
 }

@@ -1,6 +1,5 @@
 part of '../owner_rooms_screen.dart';
 
-/// Dialog tambah / edit data kamar yang dapat dipanggil dari berbagai layar pemilik.
 Future<void> showOwnerAddOrEditRoomDialog(
   BuildContext context,
   WidgetRef ref, {
@@ -44,7 +43,7 @@ Future<void> showOwnerAddOrEditRoomDialog(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Drag bar accent
+
                     Center(
                       child: Container(
                         width: 36,
@@ -57,7 +56,6 @@ Future<void> showOwnerAddOrEditRoomDialog(
                       ),
                     ),
 
-                    // Header
                     Row(
                       children: [
                         Container(
@@ -135,7 +133,6 @@ Future<void> showOwnerAddOrEditRoomDialog(
                     ),
                     const SizedBox(height: 18),
 
-                    // Field 1: Nomor Kamar *
                     const Row(
                       children: [
                         Text(
@@ -200,7 +197,6 @@ Future<void> showOwnerAddOrEditRoomDialog(
                     ),
                     const SizedBox(height: 14),
 
-                    // Field 2: Tipe Kamar *
                     const Row(
                       children: [
                         Text(
@@ -277,7 +273,6 @@ Future<void> showOwnerAddOrEditRoomDialog(
                     ),
                     const SizedBox(height: 14),
 
-                    // Field 3: Harga Sewa (Rp) *
                     const Row(
                       children: [
                         Text(
@@ -359,7 +354,6 @@ Future<void> showOwnerAddOrEditRoomDialog(
 
                     const SizedBox(height: 20),
 
-                    // Tombol Simpan & Tambah Kamar
                     ElevatedButton.icon(
                       onPressed: isSaving
                           ? null
@@ -543,7 +537,6 @@ class _RoomQrCodePainter extends CustomPainter {
     final rows = matrix.height;
     if (cols <= 0 || rows <= 0) return;
 
-    // Quiet zone 1 modul di sekeliling QR agar mudah terbaca kamera/galeri
     const quietZone = 1;
     final totalCols = cols + quietZone * 2;
     final totalRows = rows + quietZone * 2;

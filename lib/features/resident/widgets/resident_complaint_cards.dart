@@ -136,7 +136,7 @@ class _ComplaintTicketCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-          // Baris Kode Tiket & Status Pill
+
           Row(
             children: [
               Text(
@@ -207,7 +207,6 @@ class _ComplaintTicketCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Konten Thumbnail Kategori + Judul & Deskripsi
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -396,4 +395,3 @@ class _ComplaintTicketCard extends StatelessWidget {
     );
   }
 }
-

@@ -40,7 +40,7 @@ class _KosPaymentMethodsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header Pembayaran Kos
+
           Row(
             children: [
               Container(
@@ -334,7 +334,7 @@ class _ResidentInvoiceCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-          // Header Invoice & Pill Status
+
           Row(
             children: [
               Container(
@@ -419,7 +419,6 @@ class _ResidentInvoiceCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Kotak Ringkasan Nominal & Tanggal
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
@@ -570,4 +569,3 @@ class _ResidentInvoiceCard extends StatelessWidget {
     );
   }
 }
-

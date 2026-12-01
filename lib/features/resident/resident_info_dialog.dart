@@ -19,7 +19,6 @@ part 'widgets/resident_contact_dialog.dart';
 part 'widgets/resident_announcements_profile_sheets.dart';
 part 'widgets/resident_profile_sheet.dart';
 
-/// Palet aksen biru modern khusus antarmuka Penghuni sesuai desain KosKu Resident.
 abstract final class ResidentPalette {
   static const Color primaryBlue = Color(0xFF1D4ED8);
   static const Color deepRoyalBlue = Color(0xFF0A3EB6);
@@ -38,7 +37,6 @@ abstract final class ResidentPalette {
   static const Color amberBody = Color(0xFF92400E);
 }
 
-/// Dialog "Tata Tertib Kos" (Pedoman Wajib) yang tersinkronisasi dari Pemilik Kos.
 Future<void> showResidentKosInfoDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
@@ -71,7 +69,7 @@ Future<void> showResidentKosInfoDialog(BuildContext context) {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Bagian Header Dialog
+
                   Container(
                     padding: const EdgeInsets.fromLTRB(20, 20, 16, 18),
                     decoration: const BoxDecoration(
@@ -162,7 +160,6 @@ Future<void> showResidentKosInfoDialog(BuildContext context) {
                     ),
                   ),
 
-                  // Daftar Tata Tertib (Dinamis dari Firestore)
                   Flexible(
                     child: !hasRoom
                         ? const Padding(
@@ -251,7 +248,6 @@ Future<void> showResidentKosInfoDialog(BuildContext context) {
                               ),
                   ),
 
-                  // Tombol Konfirmasi Bawah
                   Container(
                     padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
                     decoration: const BoxDecoration(

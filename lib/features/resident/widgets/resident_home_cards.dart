@@ -1,6 +1,5 @@
 part of '../resident_home_screen.dart';
 
-
 class _GreetingHeaderSection extends StatelessWidget {
   const _GreetingHeaderSection({
     required this.resident,

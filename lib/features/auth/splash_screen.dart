@@ -2,10 +2,6 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-/// Layar pembuka (Splash Screen) "KosKu." dengan efek masuk **Blur In** halus
-/// serta pendaran latar belakang sesuai properti Figma:
-/// - Lingkaran kiri atas: 384x384, top -128, left -128, #5BB8FE (20%), Layer blur 128
-/// - Lingkaran kanan bawah: 384x384, bottom -134, right -96, #0037B0 (40%), Layer blur 128
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -28,7 +24,6 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 2200),
     )..forward();
 
-    // Efek Blur In perlahan: dari buram (sigma 22) memfokus tajam ke 0
     _blurSigmaAnimation = Tween<double>(begin: 22.0, end: 0.0).animate(
       CurvedAnimation(
         parent: _controller,
@@ -99,7 +94,7 @@ class _SplashScreenState extends State<SplashScreen>
           fit: StackFit.expand,
           clipBehavior: Clip.none,
           children: [
-            // Overlay+Blur Kiri Atas: 384x384, Top -128, Left -128, #5BB8FE 20%, Blur 128
+
             Positioned(
               top: -128,
               left: -128,
@@ -122,7 +117,6 @@ class _SplashScreenState extends State<SplashScreen>
               ),
             ),
 
-            // Overlay+Blur Kanan Bawah: 384x384, #0037B0 40%, Blur 128
             Positioned(
               bottom: -134,
               right: -96,
@@ -145,7 +139,6 @@ class _SplashScreenState extends State<SplashScreen>
               ),
             ),
 
-            // Wordmark "KosKu." masuk dengan animasi Blur In
             Center(
               child: AnimatedBuilder(
                 animation: _controller,

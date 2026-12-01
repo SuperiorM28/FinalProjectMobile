@@ -1,4 +1,3 @@
-/// Model satu item aturan tata tertib kos.
 class KosRuleItem {
   const KosRuleItem({
     required this.title,
@@ -21,7 +20,6 @@ class KosRuleItem {
   }
 }
 
-/// Model satu item kontak pengelola / kontak darurat kos.
 class KosContactItem {
   const KosContactItem({
     required this.role,
@@ -30,7 +28,7 @@ class KosContactItem {
     this.note = '',
   });
 
-  final String role; // misal: 'Pemilik Kos', 'Penjaga Kos', 'Kontak Darurat'
+  final String role;
   final String name;
   final String phone;
   final String note;
@@ -52,7 +50,6 @@ class KosContactItem {
   }
 }
 
-/// Model rekening pembayaran resmi yang diatur oleh pemilik kos.
 class KosBankAccount {
   const KosBankAccount({
     required this.bankName,
@@ -79,8 +76,6 @@ class KosBankAccount {
   }
 }
 
-/// Pengaturan terpusat kos yang dikelola Pemilik dan dibaca real-time oleh Penghuni:
-/// tata tertib kos, kontak pemilik/darurat, serta rekening & QRIS pembayaran.
 class KosSettingsModel {
   const KosSettingsModel({
     this.kosName = '',

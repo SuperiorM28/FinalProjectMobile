@@ -6,7 +6,6 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_statuses.dart';
 import '../../providers/auth_provider.dart';
 
-/// Layar pendaftaran akun baru "Daftar Akun KosKu." sesuai desain referensi.
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({
     super.key,
@@ -150,7 +149,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 1. Tombol Navigasi Kembali
+
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Material(
@@ -175,7 +174,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 18),
 
-                    // 2. Logo KosKu.
                     Center(
                       child: Container(
                         width: 68,
@@ -204,7 +202,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // 3. Judul "Daftar Akun KosKu." dengan titik bulat rapat tanpa spasi
                     Text.rich(
                       TextSpan(
                         style: const TextStyle(
@@ -255,7 +252,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // 4. Kotak Pemilih Peran (Pemilik Kost vs Penghuni)
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
@@ -294,7 +290,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // 5. Input Nama Lengkap
                     const Text(
                       'Nama Lengkap',
                       style: TextStyle(
@@ -330,7 +325,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // 6. Input Nomor WhatsApp / HP (+62 Bendera Indonesia)
                     const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -401,7 +395,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // 7. Input Alamat Email Aktif
                     const Text(
                       'Alamat Email Aktif',
                       style: TextStyle(
@@ -441,7 +434,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // 8. Input Kata Sandi
                     const Text(
                       'Kata Sandi',
                       style: TextStyle(
@@ -491,7 +483,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // 9. Input Konfirmasi Kata Sandi
                     const Text(
                       'Konfirmasi Kata Sandi',
                       style: TextStyle(
@@ -542,7 +533,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // 11. Tombol Utama "Daftar Sekarang ->"
                     SizedBox(
                       height: 50,
                       child: FilledButton(
@@ -583,7 +573,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // 13. Tautan Masuk Sekarang & Footer Keamanan
                     Wrap(
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -688,7 +677,6 @@ class _RegisterRoleButton extends StatelessWidget {
   }
 }
 
-/// Ikon mini Bendera Merah Putih Indonesia untuk prefix +62.
 class _IndonesiaFlagBadge extends StatelessWidget {
   const _IndonesiaFlagBadge();
 

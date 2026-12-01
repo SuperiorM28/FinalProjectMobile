@@ -1,11 +1,11 @@
 part of '../owner_home_screen.dart';
 
 extension _OwnerDashboardHeader on _OwnerDashboardTab {
-  // 1. Header Bagian Atas
+
   Widget _buildTopHeader(BuildContext context, WidgetRef ref) {
     return Row(
       children: [
-        // Icon Gedung Kos Biru
+
         Container(
           width: 44,
           height: 44,
@@ -30,7 +30,6 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
         ),
         const SizedBox(width: 10),
 
-        // Dropdown Kos & Sub-pill Ganti Kos
         Expanded(
           child: InkWell(
             onTap: () => openSelectKosSheet(context),
@@ -103,7 +102,6 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
           ),
         ),
 
-        // Lonceng Notifikasi (titik merah hanya muncul jika ada notifikasi baru)
         IconButton(
           onPressed: () => openNotificationsSheet(context, ref),
           tooltip: 'Notifikasi',
@@ -132,7 +130,6 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
           ),
         ),
 
-        // Avatar Profil Pemilik
         OwnerProfileMenuButton(
           owner: owner,
           onEditProfile: () => showOwnerEditProfileDialog(context, ref, owner),
@@ -141,7 +138,6 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
     );
   }
 
-  // Pop-up Bottom Sheet Notifikasi (Pembayaran & Keluhan)
   void openNotificationsSheet(BuildContext context, WidgetRef ref) {
     final sig = ref.read(ownerNotificationSignatureProvider);
     ref.read(ownerSeenNotificationProvider.notifier).markSeen(sig);
@@ -151,7 +147,6 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
 
     final List<_OwnerNotificationItem> items = [];
 
-    // 1. Notifikasi Pembayaran Menunggu Verifikasi
     final pendingBills = bills
         .where((b) => b.status == BillStatuses.menungguVerifikasi)
         .toList();
@@ -170,7 +165,6 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
       );
     }
 
-    // 2. Notifikasi Keluhan Aktif
     final activeComplaints =
         complaints.where((c) => c.status != ComplaintStatuses.selesai).toList();
     for (final c in activeComplaints) {
@@ -223,7 +217,7 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Header
+
                         Padding(
                           padding: const EdgeInsets.fromLTRB(18, 12, 12, 6),
                           child: Row(
@@ -265,7 +259,6 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
                           ),
                         ),
 
-                        // Filter Chips: Semua, Pembayaran, Keluhan
                         Padding(
                           padding: const EdgeInsets.fromLTRB(18, 2, 18, 12),
                           child: Row(
@@ -313,7 +306,6 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
 
                         const Divider(height: 1, color: Color(0xFFE2E8F0)),
 
-                        // Daftar Notifikasi
                         Flexible(
                           child: filtered.isEmpty
                               ? const Padding(
@@ -504,7 +496,6 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
                                 ),
                         ),
 
-                        // Handle bar di bawah panel
                         Container(
                           margin: const EdgeInsets.only(top: 4, bottom: 10),
                           width: 40,

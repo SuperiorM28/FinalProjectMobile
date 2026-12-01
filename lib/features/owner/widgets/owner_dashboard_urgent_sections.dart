@@ -1,7 +1,7 @@
 part of '../owner_home_screen.dart';
 
 extension _OwnerDashboardUrgentSections on _OwnerDashboardTab {
-  // 5. Perlu Tindakan Cepat (Menunggu Verifikasi & Keluhan Darurat)
+
   Widget _buildUrgentActionsSection(
     BuildContext context,
     WidgetRef ref, {
@@ -120,7 +120,6 @@ extension _OwnerDashboardUrgentSections on _OwnerDashboardTab {
     );
   }
 
-  // Card Verifikasi Pembayaran
   Widget _buildPaymentActionCard(
     BuildContext context,
     WidgetRef ref, {
@@ -155,7 +154,7 @@ extension _OwnerDashboardUrgentSections on _OwnerDashboardTab {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row
+
           Row(
             children: [
               Container(
@@ -213,7 +212,6 @@ extension _OwnerDashboardUrgentSections on _OwnerDashboardTab {
           ),
           const SizedBox(height: 10),
 
-          // Inner preview box
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
@@ -223,7 +221,7 @@ extension _OwnerDashboardUrgentSections on _OwnerDashboardTab {
             ),
             child: Row(
               children: [
-                // Thumbnail Struk
+
                 Container(
                   width: 44,
                   height: 44,
@@ -285,7 +283,6 @@ extension _OwnerDashboardUrgentSections on _OwnerDashboardTab {
           ),
           const SizedBox(height: 12),
 
-          // Action Buttons: Tolak & Selesai / Verifikasi
           Row(
             children: [
               Expanded(
@@ -359,7 +356,6 @@ extension _OwnerDashboardUrgentSections on _OwnerDashboardTab {
     );
   }
 
-  // Card Keluhan Darurat
   Widget _buildComplaintActionCard(
     BuildContext context,
     WidgetRef ref, {
@@ -388,7 +384,7 @@ extension _OwnerDashboardUrgentSections on _OwnerDashboardTab {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row
+
           Row(
             children: [
               Container(
@@ -439,7 +435,6 @@ extension _OwnerDashboardUrgentSections on _OwnerDashboardTab {
           ),
           const SizedBox(height: 10),
 
-          // Detail box
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
@@ -484,7 +479,6 @@ extension _OwnerDashboardUrgentSections on _OwnerDashboardTab {
           ),
           const SizedBox(height: 12),
 
-          // Action Button: Selesai
           ElevatedButton.icon(
             onPressed: () async {
               if (complaint != null) {

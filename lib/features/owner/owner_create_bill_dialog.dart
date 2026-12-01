@@ -9,7 +9,6 @@ import '../../models/room_model.dart';
 import '../../providers/bills_provider.dart';
 import '../../providers/rooms_provider.dart';
 
-/// Menampilkan modal "Terbitkan Tagihan Tambahan" (galon, listrik, dll.) untuk kamar terisi.
 Future<void> showOwnerCreateBillDialog(
   BuildContext context,
   WidgetRef ref,
@@ -136,7 +135,7 @@ class _OwnerCreateBillDialogState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header
+
               Container(
                 color: const Color(0xFFF7F9FD),
                 padding: const EdgeInsets.fromLTRB(20, 18, 14, 14),

@@ -1,7 +1,5 @@
 part of '../resident_info_dialog.dart';
 
-
-/// Dialog "Kontak Pengelola Kos" (Kontak Resmi) yang tersinkronisasi dari Pemilik Kos.
 Future<void> showResidentOwnerContactDialog(
   BuildContext context, {
   VoidCallback? onNavigateToComplaints,
@@ -33,7 +31,7 @@ Future<void> showResidentOwnerContactDialog(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Baris Label KONTAK RESMI & Tombol Tutup
+
                     Row(
                       children: [
                         const Icon(
@@ -213,7 +211,6 @@ Future<void> showResidentOwnerContactDialog(
                       }),
                     const SizedBox(height: 14),
 
-                    // Kotak Tips Lapor via Menu Keluhan
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -393,4 +390,3 @@ class _ContactChannelTile extends StatelessWidget {
     );
   }
 }
-

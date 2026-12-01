@@ -35,7 +35,6 @@ part 'widgets/owner_qr_invite_sheet.dart';
 part 'widgets/owner_register_kos_sheet.dart';
 part 'widgets/owner_profile_dialog.dart';
 
-/// Kerangka layar utama khusus peran Pemilik Kos (`pemilik`).
 class OwnerHomeScreen extends ConsumerStatefulWidget {
   const OwnerHomeScreen({
     super.key,
@@ -73,7 +72,7 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
       }
       final joinedAt = room.joinedAt ?? now;
       final billingDay = joinedAt.day.clamp(1, lastDayOfMonth);
-      // Terbitkan otomatis saat memasuki atau melewati tanggal siklus masuk penghuni.
+
       if (now.day < billingDay) continue;
 
       final key = '${room.id}:$currentMonth';
@@ -131,12 +130,12 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
             _isLoadingKos = false;
           });
         }
-        // Bersihkan kamar lama tanpa kosId dan pastikan kamar dari properti kos sudah terbuat di Firestore.
+
         await _syncLegacyAndMissingRooms(loaded);
         return;
       }
     } catch (_) {
-      // Tetap tampilkan layar onboarding jika gagal memuat atau belum ada kos.
+
     }
     if (mounted) {
       setState(() => _isLoadingKos = false);
@@ -183,7 +182,7 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
         }
       }
     } catch (_) {
-      // Abaikan error sinkronisasi latar belakang.
+
     }
   }
 
@@ -242,7 +241,7 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
         'kosProperties': _kosProperties.map((e) => e.toMap()).toList(),
       });
     } catch (_) {
-      // Abaikan error persistensi sementara agar UI tetap responsif.
+
     }
   }
 
@@ -261,7 +260,7 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
     try {
       await _createRoomsForProperty(newProperty);
     } catch (_) {
-      // Tetap lanjut jika terjadi gangguan jaringan sementara.
+
     }
   }
 
@@ -277,7 +276,7 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
       }
     });
     await _persistKosProperties();
-    // Sinkronkan nama kos ke seluruh kamar milik kos ini di Firestore
+
     try {
       final snap = await FirebaseFirestore.instance
           .collection('rooms')
@@ -494,7 +493,6 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
     final pendingBillsCount = ref.watch(ownerPendingBillsBadgeProvider);
     final activeComplaintsCount = ref.watch(ownerActiveComplaintsBadgeProvider);
 
-    // Pantau kamar terisi & tagihan untuk penerbitan tagihan bulanan otomatis sesuai tanggal masuk.
     final roomsAsync = ref.watch(roomsStreamProvider);
     final billsAsync = ref.watch(ownerBillsStreamProvider);
     if (roomsAsync.hasValue && billsAsync.hasValue) {

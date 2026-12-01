@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_statuses.dart';
 
-/// Navigasi bawah Material 3 (`NavigationBar`) yang menyesuaikan tab berdasarkan peran:
-/// - `pemilik`: Beranda, Kamar, Tagihan, Keluhan
-/// - `penghuni`: Beranda, Tagihan, Keluhan
 class RoleBottomNav extends StatelessWidget {
   const RoleBottomNav({
     super.key,

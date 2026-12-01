@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 
-/// Konfigurasi tema Material 3 untuk aplikasi KosKu dengan font seragam Plus Jakarta Sans.
 abstract final class AppTheme {
   static const String fontFamily = 'PlusJakartaSans';
 

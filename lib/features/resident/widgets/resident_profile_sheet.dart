@@ -1,7 +1,5 @@
 part of '../resident_info_dialog.dart';
 
-/// Top sheet Profil & Akun Penghuni (muncul dari atas saat avatar kanan atas diketuk)
-/// lengkap dengan fitur Edit Profil (nama & nomor telepon).
 Future<void> showResidentProfileSheet(
   BuildContext context,
   WidgetRef ref, {

@@ -1,7 +1,7 @@
 part of '../owner_home_screen.dart';
 
 extension _OwnerDashboardDialogs on _OwnerDashboardTab {
-  // Item Kartu Properti di Popup 1
+
   Widget _buildPropertyItemCard(
     BuildContext sheetContext, {
     required BuildContext parentContext,
@@ -10,7 +10,7 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
     required VoidCallback onEdit,
     required VoidCallback onDelete,
   }) {
-    // Style aktif vs tidak aktif
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -33,7 +33,7 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top Badges
+
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -96,7 +96,6 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
                   ),
                 ),
 
-              // Status Sebelah Kanan
               if (isActive)
                 const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -137,11 +136,10 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
           ),
           const SizedBox(height: 10),
 
-          // Konten Tengah (Thumbnail + Nama + Sub-card)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Thumbnail Foto Kos Asli (atau ikon properti jika belum unggah foto)
+
               Container(
                 width: 72,
                 height: 72,
@@ -174,7 +172,6 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
               ),
               const SizedBox(width: 12),
 
-              // Detail Info
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,7 +210,6 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
                     ),
                     const SizedBox(height: 8),
 
-                    // Sub-box Info Kamar Saja
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -259,7 +255,6 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
           ),
           const SizedBox(height: 12),
 
-          // Tombol Bawah (Aktif vs Pilih Properti)
           if (isActive)
             Row(
               children: [
@@ -413,9 +408,6 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
     );
   }
 
-  // -------------------------------------------------------------
-  // POPUP 2: DAFTRARKAN KOS BARU (Gambar 2)
-  // -------------------------------------------------------------
   Future<void> _showRegisterNewKosSheet(BuildContext context) async {
     final newKos = await showModalBottomSheet<KosPropertyItem>(
       context: context,
@@ -434,9 +426,6 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
     }
   }
 
-  // -------------------------------------------------------------
-  // POPUP 3: KONFIRMASI PENDAFTARAN BERHASIL (Gambar 3)
-  // -------------------------------------------------------------
   void _showRegistrationSuccessDialog(
     BuildContext context,
     KosPropertyItem newKos,
@@ -453,7 +442,7 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Tombol Close di Pojok Kanan
+
                 Align(
                   alignment: Alignment.topRight,
                   child: IconButton(
@@ -465,7 +454,6 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
                   ),
                 ),
 
-                // Icon Centang Hijau Berpendar
                 Container(
                   width: 64,
                   height: 64,
@@ -490,7 +478,6 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
                 ),
                 const SizedBox(height: 12),
 
-                // Badge Properti Aktif
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
@@ -516,7 +503,6 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
                 ),
                 const SizedBox(height: 10),
 
-                // Judul & Subtitle
                 const Text(
                   'Pendaftaran Kos Berhasil!',
                   style: TextStyle(
@@ -537,7 +523,6 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
                 ),
                 const SizedBox(height: 16),
 
-                // Kartu Ringkasan Properti Baru
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -633,7 +618,6 @@ extension _OwnerDashboardDialogs on _OwnerDashboardTab {
                 ),
                 const SizedBox(height: 18),
 
-                // Tombol Selesai
                 ElevatedButton(
                   onPressed: () {
                     onKosSelected(newKos);

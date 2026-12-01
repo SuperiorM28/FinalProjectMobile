@@ -6,7 +6,6 @@ import '../../core/utils/date_formatter.dart';
 import '../../models/announcement_model.dart';
 import '../../providers/announcements_provider.dart';
 
-/// Menampilkan pop-up Kirim, Lihat, Edit, dan Hapus Broadcast khusus Pemilik Kos.
 Future<void> showOwnerCreateAnnouncementDialog(
   BuildContext context,
   WidgetRef ref, {
@@ -41,7 +40,7 @@ class _OwnerBroadcastDialogState extends ConsumerState<_OwnerBroadcastDialog> {
     'Info Tagihan',
   ];
 
-  int _selectedTab = 0; // 0 = Buat/Edit Broadcast, 1 = Riwayat Broadcast
+  int _selectedTab = 0;
   String _selectedCategory = 'Pengumuman Umum';
   AnnouncementModel? _editingAnnouncement;
   bool _isSending = false;
@@ -191,7 +190,7 @@ class _OwnerBroadcastDialogState extends ConsumerState<_OwnerBroadcastDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header
+
             Container(
               color: const Color(0xFFF7F9FD),
               padding: const EdgeInsets.fromLTRB(18, 16, 14, 14),
@@ -249,7 +248,6 @@ class _OwnerBroadcastDialogState extends ConsumerState<_OwnerBroadcastDialog> {
               ),
             ),
 
-            // Segmented Tabs
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Container(
@@ -277,7 +275,6 @@ class _OwnerBroadcastDialogState extends ConsumerState<_OwnerBroadcastDialog> {
               ),
             ),
 
-            // Body
             Flexible(
               child: _selectedTab == 0
                   ? _buildFormBody()
@@ -342,7 +339,6 @@ class _OwnerBroadcastDialogState extends ConsumerState<_OwnerBroadcastDialog> {
               const SizedBox(height: 12),
             ],
 
-            // Kategori & Template
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

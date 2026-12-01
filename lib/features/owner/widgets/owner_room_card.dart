@@ -79,10 +79,10 @@ class _RoomManagementCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Kamar
+
           Row(
             children: [
-              // Box Nomor Kamar
+
               Container(
                 width: 46,
                 height: 46,
@@ -102,7 +102,6 @@ class _RoomManagementCard extends StatelessWidget {
               ),
               const SizedBox(width: 12),
 
-              // Nama Kamar & Fasilitas
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,7 +128,6 @@ class _RoomManagementCard extends StatelessWidget {
                 ),
               ),
 
-              // Status Badge kanan
               if (isVerifying)
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -211,7 +209,6 @@ class _RoomManagementCard extends StatelessWidget {
             ],
           ),
 
-          // Alert Banner Keluhan Aktif (jika ada)
           if (item.activeComplaintSummary != null) ...[
             const SizedBox(height: 10),
             Container(
@@ -261,7 +258,6 @@ class _RoomManagementCard extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          // Inner Info Box
           if (isAvailable)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -451,7 +447,6 @@ class _RoomManagementCard extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          // Tombol Aksi Bawah
           if (isAvailable)
             ElevatedButton.icon(
               onPressed: onAssignTenant,

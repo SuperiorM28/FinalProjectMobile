@@ -1,6 +1,5 @@
 part of '../resident_complaints_screen.dart';
 
-/// Dialog detail laporan keluhan & foto bukti yang sudah dikirim penghuni kepada pemilik.
 Future<void> showResidentComplaintDetailDialog(
   BuildContext context,
   ComplaintModel complaint,
@@ -35,7 +34,7 @@ Future<void> showResidentComplaintDetailDialog(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header
+
                 Row(
                   children: [
                     Container(
@@ -89,7 +88,6 @@ Future<void> showResidentComplaintDetailDialog(
                 ),
                 const SizedBox(height: 12),
 
-                // Status & Kategori Pill
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
@@ -144,7 +142,6 @@ Future<void> showResidentComplaintDetailDialog(
                 ),
                 const SizedBox(height: 14),
 
-                // Judul & Deskripsi
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(

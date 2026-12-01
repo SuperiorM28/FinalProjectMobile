@@ -1,7 +1,7 @@
 part of '../owner_home_screen.dart';
 
 extension _OwnerDashboardRoomSections on _OwnerDashboardTab {
-  // 6. Status Kamar Terkini
+
   Widget _buildRecentRoomStatusSection(
     BuildContext context, {
     required List<RoomModel> rooms,
@@ -9,7 +9,7 @@ extension _OwnerDashboardRoomSections on _OwnerDashboardTab {
     required int emptyCount,
     required int maintenanceCount,
   }) {
-    // Siapkan daftar display (hanya dari data kamar nyata di Firestore)
+
     final displayRooms = <_RoomDisplayItem>[];
     for (final r in rooms.take(4)) {
       displayRooms.add(
@@ -105,7 +105,7 @@ extension _OwnerDashboardRoomSections on _OwnerDashboardTab {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          // Box Nomor Kamar Biru Muda
+
           Container(
             width: 44,
             height: 44,
@@ -125,7 +125,6 @@ extension _OwnerDashboardRoomSections on _OwnerDashboardTab {
           ),
           const SizedBox(width: 12),
 
-          // Detail Penghuni / Kamar
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,7 +152,6 @@ extension _OwnerDashboardRoomSections on _OwnerDashboardTab {
             ),
           ),
 
-          // Badge Status
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
@@ -174,9 +172,6 @@ extension _OwnerDashboardRoomSections on _OwnerDashboardTab {
     );
   }
 
-  // -------------------------------------------------------------
-  // POPUP 1: PROPERTI KOS SAYA (Gambar 1)
-  // -------------------------------------------------------------
   void openSelectKosSheet(BuildContext parentContext) {
     showModalBottomSheet<void>(
       context: parentContext,
@@ -197,7 +192,7 @@ extension _OwnerDashboardRoomSections on _OwnerDashboardTab {
               ),
               child: Column(
                 children: [
-                  // Drag Handle
+
                   Container(
                     margin: const EdgeInsets.only(top: 10, bottom: 6),
                     width: 40,
@@ -208,7 +203,6 @@ extension _OwnerDashboardRoomSections on _OwnerDashboardTab {
                     ),
                   ),
 
-                  // Header Popup
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 6, 12, 4),
                     child: Row(
@@ -250,7 +244,6 @@ extension _OwnerDashboardRoomSections on _OwnerDashboardTab {
                     ),
                   ),
 
-                  // Subtitle
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 18),
                     child: Align(
@@ -267,7 +260,6 @@ extension _OwnerDashboardRoomSections on _OwnerDashboardTab {
                   ),
                   const SizedBox(height: 12),
 
-                  // Daftar Properti Kos
                   Expanded(
                     child: ListView.separated(
                       controller: scrollController,
@@ -367,7 +359,6 @@ extension _OwnerDashboardRoomSections on _OwnerDashboardTab {
                     ),
                   ),
 
-                  // Tombol + Daftarkan Kos Baru & Footer Bantuan
                   Container(
                     padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
                     decoration: BoxDecoration(

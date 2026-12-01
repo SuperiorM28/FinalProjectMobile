@@ -1,11 +1,5 @@
-/// Konstanta resmi peran pengguna, status kamar, status tagihan,
-/// tingkat urgensi, dan status keluhan aplikasi KosKu.
-///
-/// Wajib digunakan secara konsisten di seluruh `models/`, `services/`,
-/// `providers/`, dan seluruh layar UI (`owner/` & `resident/`).
 library;
 
-/// Peran akun pengguna (`pemilik` atau `penghuni`).
 abstract final class UserRoles {
   static const String pemilik = 'pemilik';
   static const String penghuni = 'penghuni';
@@ -24,7 +18,6 @@ abstract final class UserRoles {
   }
 }
 
-/// Status ketersediaan kamar (`kosong`, `terisi`, `perbaikan`).
 abstract final class RoomStatuses {
   static const String kosong = 'kosong';
   static const String terisi = 'terisi';
@@ -46,7 +39,6 @@ abstract final class RoomStatuses {
   }
 }
 
-/// Status pembayaran tagihan bulanan (`belum_bayar`, `menunggu_verifikasi`, `lunas`).
 abstract final class BillStatuses {
   static const String belumBayar = 'belum_bayar';
   static const String menungguVerifikasi = 'menunggu_verifikasi';
@@ -72,7 +64,6 @@ abstract final class BillStatuses {
   }
 }
 
-/// Status penanganan keluhan fasilitas (`menunggu`, `diproses`, `selesai`).
 abstract final class ComplaintStatuses {
   static const String menunggu = 'menunggu';
   static const String diproses = 'diproses';
@@ -94,7 +85,6 @@ abstract final class ComplaintStatuses {
   }
 }
 
-/// Tingkat urgensi keluhan penghuni (`rendah`, `sedang`, `tinggi`, `darurat`).
 abstract final class ComplaintUrgencies {
   static const String rendah = 'rendah';
   static const String sedang = 'sedang';

@@ -1,6 +1,5 @@
 part of '../owner_home_screen.dart';
 
-/// Widget formulir bottom sheet untuk mendaftarkan kos baru atau mengedit kos yang ada.
 class _RegisterKosFormSheet extends StatefulWidget {
   const _RegisterKosFormSheet({
     this.initialProperty,
@@ -89,7 +88,7 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
           ),
           child: Column(
             children: [
-              // Drag Handle
+
               Container(
                 margin: const EdgeInsets.only(top: 10, bottom: 6),
                 width: 40,
@@ -100,7 +99,6 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                 ),
               ),
 
-              // Header
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 6, 12, 4),
                 child: Row(
@@ -140,13 +138,12 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
               ),
               const Divider(height: 12),
 
-              // Formulir
               Expanded(
                 child: ListView(
                   controller: scrollController,
                   padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
                   children: [
-                    // Field 1: Nama Kos
+
                     const Row(
                       children: [
                         Icon(Icons.home_work_outlined, size: 15, color: Color(0xFF1D4ED8)),
@@ -176,7 +173,6 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Field 2: Tipe Kos (Putra / Putri / Campur)
                     const Row(
                       children: [
                         Icon(Icons.people_outline, size: 15, color: Color(0xFF1D4ED8)),
@@ -239,7 +235,6 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Field 3: Lokasi / Alamat Lengkap
                     const Row(
                       children: [
                         Icon(Icons.location_on_outlined, size: 15, color: Color(0xFF1D4ED8)),
@@ -270,7 +265,6 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 4: Tipe Kamar & Harga Sewa
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -312,7 +306,6 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                     ),
                     const SizedBox(height: 8),
 
-                    // List Tipe Kamar Cards
                     ..._roomTypes.asMap().entries.map((entry) {
                       final idx = entry.key;
                       final r = entry.value;
@@ -519,7 +512,6 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                       );
                     }),
 
-                    // Tombol + Tambah Tipe Kamar
                     InkWell(
                       onTap: () {
                         setState(() {
@@ -563,7 +555,6 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 5: Foto Properti Kos Utama (Opsional - Kamera/Galeri)
                     const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -757,7 +748,6 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                 ),
               ),
 
-              // Tombol Bawah (Simpan)
               Container(
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
                 decoration: BoxDecoration(
@@ -843,17 +833,11 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
   }
 }
 
-/// Menghasilkan daftar nomor kamar berurutan otomatis berdasarkan input awal & jumlah kamar.
-/// Contoh:
-/// - `raw = '1'`, `count = 4` -> `['1', '2', '3', '4']`
-/// - `raw = '101'`, `count = 4` -> `['101', '102', '103', '104']`
-/// - `raw = 'A1'`, `count = 3` -> `['A1', 'A2', 'A3']`
 List<String> _generateSequentialRoomNumbers(String raw, int count) {
   if (count <= 0) return const <String>[];
   final trimmed = raw.trim();
   if (trimmed.isEmpty) return const <String>[];
 
-  // 1. Jika input berupa satu nomor awal (misal: "1", "101", "A1")
   final singleStartMatch = RegExp(r'^([A-Za-z]*)(\d+)$').firstMatch(trimmed);
   if (singleStartMatch != null) {
     final prefix = singleStartMatch.group(1) ?? '';
@@ -869,7 +853,6 @@ List<String> _generateSequentialRoomNumbers(String raw, int count) {
     });
   }
 
-  // 2. Jika input berupa rentang (misal: "101 - 104")
   final rangeMatch =
       RegExp(r'^([A-Za-z]*)(\d+)\s*[-–]\s*([A-Za-z]*)(\d+)$').firstMatch(trimmed);
   if (rangeMatch != null) {
@@ -878,7 +861,6 @@ List<String> _generateSequentialRoomNumbers(String raw, int count) {
     return List<String>.generate(count, (i) => '$prefix${start + i}');
   }
 
-  // 3. Jika input dipisahkan koma/spasi (misal: "101, 105") -> lanjutkan berurutan bila kurang
   final tokens = trimmed
       .split(RegExp(r'[,;\s]+'))
       .map((e) => e.trim())
@@ -917,7 +899,6 @@ class _RoomTypeEntry {
   String roomNumbers;
 }
 
-/// Memformat angka input dengan pemisah ribuan titik secara otomatis (cth. 1.500.000).
 class _RupiahInputFormatter extends TextInputFormatter {
   static String formatNumber(int number) {
     final digits = number.toString();

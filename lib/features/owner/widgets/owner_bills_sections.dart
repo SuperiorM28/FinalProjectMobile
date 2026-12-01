@@ -134,7 +134,6 @@ extension _OwnerBillsSections on _OwnerBillsScreenState {
               ),
               const SizedBox(height: 10),
 
-              // Detail Sewa & Metode
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
@@ -200,7 +199,6 @@ extension _OwnerBillsSections on _OwnerBillsScreenState {
               ),
               const SizedBox(height: 10),
 
-              // Preview Struk
               InkWell(
                 onTap: () => _showReceiptImageViewer(
                   context,
@@ -295,7 +293,6 @@ extension _OwnerBillsSections on _OwnerBillsScreenState {
               ),
               const SizedBox(height: 12),
 
-              // Tombol Tolak Bukti & Setujui & Terbitkan
               Row(
                 children: [
                   Expanded(

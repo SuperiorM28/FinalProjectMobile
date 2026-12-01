@@ -1,6 +1,5 @@
 part of '../owner_home_screen.dart';
 
-/// Konfigurasi tipe kamar & harga pada sebuah properti kos.
 class KosRoomTypeConfig {
   const KosRoomTypeConfig({
     required this.name,
@@ -31,7 +30,6 @@ class KosRoomTypeConfig {
   }
 }
 
-/// Model representasi data properti kos pemilik.
 class KosPropertyItem {
   const KosPropertyItem({
     required this.id,
@@ -51,13 +49,13 @@ class KosPropertyItem {
 
   final String id;
   final String name;
-  final String type; // 'Putra', 'Khusus Putri', 'Campur'
+  final String type;
   final String address;
   final int totalRooms;
   final int occupiedRooms;
   final String monthlyRevenueText;
-  final String status; // 'Aktif Digunakan', '100% Penuh'
-  final String statusColorType; // 'active', 'full'
+  final String status;
+  final String statusColorType;
   final bool isVerified;
   final Color bannerColor;
   final String? imageAsset;
@@ -113,7 +111,6 @@ class KosPropertyItem {
   }
 }
 
-
 class _OwnerNotificationItem {
   const _OwnerNotificationItem({
     required this.type,
@@ -125,7 +122,7 @@ class _OwnerNotificationItem {
     required this.targetTab,
   });
 
-  final String type; // 'pembayaran' atau 'keluhan'
+  final String type;
   final String title;
   final String subtitle;
   final String timeLabel;
@@ -164,7 +161,6 @@ class _RoomDisplayItem {
   final String status;
 }
 
-/// Custom painter untuk menggambar QR code undangan kamar asli yang dapat dipindai
 class _MockQrCodePainter extends CustomPainter {
   _MockQrCodePainter({required this.data})
       : _qr = zxing.Encoder.encode(
