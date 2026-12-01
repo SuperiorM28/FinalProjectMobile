@@ -27,9 +27,33 @@ class _AuthGateState extends ConsumerState<AuthGate>
   bool _minHoldCompleted = false;
   bool _splashDismissed = false;
   bool _exitStarted = false;
+  int _splashRunId = 0;
   Timer? _splashTimer;
   late final AnimationController _exitController;
   late final Animation<double> _exitOpacity;
+
+  void _startSplashTimer({
+    Duration duration = const Duration(milliseconds: 3200),
+  }) {
+    _splashTimer?.cancel();
+    _splashTimer = Timer(duration, () {
+      if (!mounted) return;
+      setState(() => _minHoldCompleted = true);
+      _tryStartUnifiedExit();
+    });
+  }
+
+  void _replaySplashAfterAuth() {
+    _splashTimer?.cancel();
+    _exitController.reset();
+    setState(() {
+      _splashRunId++;
+      _minHoldCompleted = false;
+      _splashDismissed = false;
+      _exitStarted = false;
+    });
+    _startSplashTimer(duration: const Duration(milliseconds: 2400));
+  }
 
   @override
   void initState() {
@@ -56,11 +80,7 @@ class _AuthGateState extends ConsumerState<AuthGate>
       _minHoldCompleted = true;
       _splashDismissed = true;
     } else {
-      _splashTimer = Timer(const Duration(milliseconds: 3200), () {
-        if (!mounted) return;
-        setState(() => _minHoldCompleted = true);
-        _tryStartUnifiedExit();
-      });
+      _startSplashTimer();
     }
   }
 
@@ -93,6 +113,15 @@ class _AuthGateState extends ConsumerState<AuthGate>
     if (bootstrapError != null) {
       return _FirebaseSetupNoticeScreen(message: bootstrapError);
     }
+
+    // Putar ulang SplashScreen setiap pengguna baru selesai masuk atau mendaftar.
+    ref.listen(authStateChangesProvider, (previous, next) {
+      final prevUser = previous?.asData?.value;
+      final nextUser = next.asData?.value;
+      if (prevUser == null && nextUser != null && _splashDismissed) {
+        _replaySplashAfterAuth();
+      }
+    });
 
     final authAsync = ref.watch(authStateChangesProvider);
     final profileAsync = ref.watch(currentUserProfileProvider);
@@ -164,8 +193,8 @@ class _AuthGateState extends ConsumerState<AuthGate>
           ignoring: _exitStarted,
           child: AnimatedBuilder(
             animation: _exitOpacity,
-            child: const RepaintBoundary(
-              child: SplashScreen(),
+            child: RepaintBoundary(
+              child: SplashScreen(key: ValueKey<int>(_splashRunId)),
             ),
             builder: (context, splashSnapshot) {
               final alpha = _exitOpacity.value;

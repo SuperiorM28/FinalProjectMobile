@@ -8,6 +8,7 @@ class AnnouncementModel {
     required this.message,
     required this.category,
     required this.createdAt,
+    this.targetUid,
   });
 
   final String id;
@@ -15,6 +16,8 @@ class AnnouncementModel {
   final String message;
   final String category;
   final DateTime createdAt;
+  /// Opsional: jika diisi, notifikasi hanya ditujukan untuk penghuni tertentu (mis. pengingat tagihan).
+  final String? targetUid;
 
   static DateTime _parseDateTime(dynamic value) {
     if (value is Timestamp) return value.toDate();
@@ -27,12 +30,15 @@ class AnnouncementModel {
   }
 
   factory AnnouncementModel.fromMap(Map<String, dynamic> map, {String? id}) {
+    final rawTarget = map['targetUid']?.toString().trim();
     return AnnouncementModel(
       id: (id ?? map['id']?.toString() ?? '').trim(),
       title: (map['title']?.toString() ?? '').trim(),
       message: (map['message']?.toString() ?? '').trim(),
       category: (map['category']?.toString() ?? 'Informasi').trim(),
       createdAt: _parseDateTime(map['createdAt']),
+      targetUid:
+          (rawTarget == null || rawTarget.isEmpty) ? null : rawTarget,
     );
   }
 
@@ -50,6 +56,7 @@ class AnnouncementModel {
       'message': message,
       'category': category,
       'createdAt': Timestamp.fromDate(createdAt),
+      if (targetUid != null && targetUid!.isNotEmpty) 'targetUid': targetUid,
     };
   }
 
@@ -59,6 +66,7 @@ class AnnouncementModel {
     String? message,
     String? category,
     DateTime? createdAt,
+    String? targetUid,
   }) {
     return AnnouncementModel(
       id: id ?? this.id,
@@ -66,6 +74,7 @@ class AnnouncementModel {
       message: message ?? this.message,
       category: category ?? this.category,
       createdAt: createdAt ?? this.createdAt,
+      targetUid: targetUid ?? this.targetUid,
     );
   }
 }

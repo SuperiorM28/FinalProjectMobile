@@ -19,6 +19,7 @@ class BillModel {
     this.paymentNote,
     this.proofUrl,
     this.paidAt,
+    this.isExtraBill = false,
   });
 
   final String id;
@@ -33,6 +34,29 @@ class BillModel {
   final String? paymentNote;
   final String? proofUrl;
   final DateTime? paidAt;
+  final bool isExtraBill;
+
+  /// Menandai apakah tagihan ini adalah tagihan tambahan di luar sewa bulanan
+  /// (misal: galon, listrik tambahan) sehingga tidak memiliki jatuh tempo.
+  bool get isAdditionalCharge {
+    if (isExtraBill) return true;
+    final note = paymentNote?.trim() ?? '';
+    if (status == BillStatuses.belumBayar &&
+        note.isNotEmpty &&
+        !note.startsWith('Sewa bulanan otomatis')) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Judul ringkas untuk tagihan tambahan (mengambil catatan tagihan jika ada).
+  String get displayExtraTitle {
+    final note = paymentNote?.trim() ?? '';
+    if (status == BillStatuses.belumBayar && note.isNotEmpty) {
+      return note;
+    }
+    return 'Tagihan';
+  }
 
   static DateTime _parseDateTime(dynamic value, {DateTime? fallback}) {
     if (value is Timestamp) return value.toDate();
@@ -90,6 +114,7 @@ class BillModel {
       proofUrl:
           (rawProofUrl == null || rawProofUrl.isEmpty) ? null : rawProofUrl,
       paidAt: _parseNullableDateTime(map['paidAt']),
+      isExtraBill: map['isExtraBill'] == true,
     );
   }
 
@@ -112,6 +137,7 @@ class BillModel {
       'paymentNote': paymentNote,
       'proofUrl': proofUrl,
       'paidAt': paidAt != null ? Timestamp.fromDate(paidAt!) : null,
+      'isExtraBill': isExtraBill,
     };
   }
 
@@ -128,6 +154,7 @@ class BillModel {
     Object? paymentNote = _unset,
     Object? proofUrl = _unset,
     Object? paidAt = _unset,
+    bool? isExtraBill,
   }) {
     return BillModel(
       id: id ?? this.id,
@@ -147,6 +174,7 @@ class BillModel {
       proofUrl:
           identical(proofUrl, _unset) ? this.proofUrl : proofUrl as String?,
       paidAt: identical(paidAt, _unset) ? this.paidAt : paidAt as DateTime?,
+      isExtraBill: isExtraBill ?? this.isExtraBill,
     );
   }
 }

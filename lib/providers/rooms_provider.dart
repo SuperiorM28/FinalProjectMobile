@@ -51,6 +51,8 @@ class RoomsController extends AsyncNotifier<void> {
   FutureOr<void> build() {}
 
   Future<bool> createRoom({
+    String? kosId,
+    String? kosName,
     required String roomNumber,
     required String roomType,
     String? floor,
@@ -60,6 +62,8 @@ class RoomsController extends AsyncNotifier<void> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await ref.read(firestoreServiceProvider).createRoom(
+            kosId: kosId,
+            kosName: kosName,
             roomNumber: roomNumber,
             roomType: roomType,
             floor: floor,

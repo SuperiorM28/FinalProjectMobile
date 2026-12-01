@@ -97,6 +97,8 @@ class BillsController extends AsyncNotifier<void> {
     required String month,
     required int amount,
     required DateTime dueDate,
+    String? paymentNote,
+    bool isExtraBill = false,
   }) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
@@ -105,6 +107,8 @@ class BillsController extends AsyncNotifier<void> {
             month: month,
             amount: amount,
             dueDate: dueDate,
+            paymentNote: paymentNote,
+            isExtraBill: isExtraBill,
           );
     });
     return !state.hasError;

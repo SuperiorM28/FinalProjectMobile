@@ -1,15 +1,19 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:zxing2/qrcode.dart' as zxing;
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_statuses.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/image_proof_helper.dart';
 import '../../core/widgets/role_bottom_nav.dart';
 import '../../models/bill_model.dart';
 import '../../models/complaint_model.dart';
 import '../../models/room_model.dart';
 import '../../models/user_model.dart';
+import '../../providers/announcements_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/bills_provider.dart';
 import '../../providers/complaints_provider.dart';
@@ -17,6 +21,7 @@ import '../../providers/rooms_provider.dart';
 import 'owner_announcement_dialog.dart';
 import 'owner_bills_screen.dart';
 import 'owner_complaints_screen.dart';
+import 'owner_kos_settings_dialog.dart';
 import 'owner_rooms_screen.dart';
 
 /// Konfigurasi tipe kamar & harga pada sebuah properti kos.
@@ -32,6 +37,22 @@ class KosRoomTypeConfig {
   final int count;
   final int price;
   final String roomNumbers;
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+        'name': name,
+        'count': count,
+        'price': price,
+        'roomNumbers': roomNumbers,
+      };
+
+  factory KosRoomTypeConfig.fromMap(Map<String, dynamic> map) {
+    return KosRoomTypeConfig(
+      name: (map['name']?.toString() ?? 'Standard').trim(),
+      count: (map['count'] is num) ? (map['count'] as num).toInt() : 0,
+      price: (map['price'] is num) ? (map['price'] as num).toInt() : 0,
+      roomNumbers: (map['roomNumbers']?.toString() ?? '').trim(),
+    );
+  }
 }
 
 /// Model representasi data properti kos pemilik.
@@ -65,6 +86,55 @@ class KosPropertyItem {
   final Color bannerColor;
   final String? imageAsset;
   final List<KosRoomTypeConfig> roomTypes;
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+        'id': id,
+        'name': name,
+        'type': type,
+        'address': address,
+        'totalRooms': totalRooms,
+        'occupiedRooms': occupiedRooms,
+        'monthlyRevenueText': monthlyRevenueText,
+        'status': status,
+        'statusColorType': statusColorType,
+        'isVerified': isVerified,
+        'bannerColor': bannerColor.toARGB32(),
+        'imageAsset': imageAsset,
+        'roomTypes': roomTypes.map((r) => r.toMap()).toList(),
+      };
+
+  factory KosPropertyItem.fromMap(Map<String, dynamic> map) {
+    final rawTypes = map['roomTypes'];
+    final parsedTypes = rawTypes is List
+        ? rawTypes
+            .whereType<Map>()
+            .map((e) => KosRoomTypeConfig.fromMap(Map<String, dynamic>.from(e)))
+            .toList()
+        : const <KosRoomTypeConfig>[];
+    final rawColor = map['bannerColor'];
+    return KosPropertyItem(
+      id: (map['id']?.toString() ?? 'kos-1').trim(),
+      name: (map['name']?.toString() ?? 'Kos Saya').trim(),
+      type: (map['type']?.toString() ?? 'Campur').trim(),
+      address: (map['address']?.toString() ?? '-').trim(),
+      totalRooms:
+          (map['totalRooms'] is num) ? (map['totalRooms'] as num).toInt() : 0,
+      occupiedRooms: (map['occupiedRooms'] is num)
+          ? (map['occupiedRooms'] as num).toInt()
+          : 0,
+      monthlyRevenueText:
+          (map['monthlyRevenueText']?.toString() ?? 'Rp 0').trim(),
+      status: (map['status']?.toString() ?? 'Aktif Digunakan').trim(),
+      statusColorType: (map['statusColorType']?.toString() ?? 'active').trim(),
+      isVerified: map['isVerified'] is bool ? map['isVerified'] as bool : true,
+      bannerColor:
+          rawColor is int ? Color(rawColor) : const Color(0xFF2563EB),
+      imageAsset: (map['imageAsset']?.toString().startsWith('data:image/') ?? false)
+          ? map['imageAsset']?.toString()
+          : null,
+      roomTypes: parsedTypes,
+    );
+  }
 }
 
 /// Kerangka layar utama khusus peran Pemilik Kos (`pemilik`).
@@ -82,78 +152,218 @@ class OwnerHomeScreen extends ConsumerStatefulWidget {
 
 class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
   int _selectedTab = 0;
+  final List<KosPropertyItem> _kosProperties = <KosPropertyItem>[];
+  KosPropertyItem? _selectedProperty;
+  bool _isLoadingKos = true;
+  final Set<String> _autoBilledKeys = <String>{};
 
-  final List<KosPropertyItem> _kosProperties = [
-    const KosPropertyItem(
-      id: 'kos-1',
-      name: 'Kost Griya Harmoni',
-      type: 'Putra',
-      address: 'Tebet, Jakarta Selatan',
-      totalRooms: 18,
-      occupiedRooms: 15,
-      monthlyRevenueText: 'Rp 24,5 Jt',
-      status: 'Aktif Digunakan',
-      statusColorType: 'active',
-      isVerified: true,
-      bannerColor: Color(0xFF2563EB),
-      imageAsset: 'assets/images/kost_griya_harmoni.jpg',
-      roomTypes: [
-        KosRoomTypeConfig(
-          name: 'Kamar Standard (AC, KM Luar)',
-          count: 10,
-          price: 1500000,
-          roomNumbers: '101 - 110',
-        ),
-        KosRoomTypeConfig(
-          name: 'Kamar Deluxe (AC, KM Dalam)',
-          count: 5,
-          price: 2000000,
-          roomNumbers: '201 - 205',
-        ),
-        KosRoomTypeConfig(
-          name: 'Kamar VIP (Balkon, Water Heater)',
-          count: 3,
-          price: 2500000,
-          roomNumbers: '301 - 303',
-        ),
-      ],
-    ),
-    const KosPropertyItem(
-      id: 'kos-2',
-      name: 'Kost Putri Melati Residence',
-      type: 'Khusus Putri',
-      address: 'Setiabudi, Jakarta Selatan',
-      totalRooms: 12,
-      occupiedRooms: 12,
-      monthlyRevenueText: 'Rp 18,0 Jt',
-      status: '100% Penuh',
-      statusColorType: 'full',
-      isVerified: true,
-      bannerColor: Color(0xFFEC4899),
-      imageAsset: 'assets/images/kost_putri_melati.jpg',
-      roomTypes: [
-        KosRoomTypeConfig(
-          name: 'Kamar Standard Putri',
-          count: 8,
-          price: 1400000,
-          roomNumbers: '101 - 108',
-        ),
-        KosRoomTypeConfig(
-          name: 'Kamar Deluxe Putri',
-          count: 4,
-          price: 1900000,
-          roomNumbers: '201 - 204',
-        ),
-      ],
-    ),
-  ];
+  Future<void> _ensureAutoMonthlyBills(
+    List<RoomModel> rooms,
+    List<BillModel> bills,
+  ) async {
+    final now = DateTime.now();
+    final currentMonth =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}';
+    final lastDayOfMonth = DateTime(now.year, now.month + 1, 0).day;
+    final firestore = ref.read(firestoreServiceProvider);
 
-  late KosPropertyItem _selectedProperty;
+    for (final room in rooms) {
+      if (!room.isOccupied ||
+          room.tenantUid == null ||
+          room.tenantUid!.isEmpty) {
+        continue;
+      }
+      final joinedAt = room.joinedAt ?? now;
+      final billingDay = joinedAt.day.clamp(1, lastDayOfMonth);
+      // Terbitkan otomatis saat memasuki atau melewati tanggal siklus masuk penghuni.
+      if (now.day < billingDay) continue;
+
+      final key = '${room.id}:$currentMonth';
+      if (_autoBilledKeys.contains(key)) continue;
+
+      final alreadyExists = bills.any(
+        (b) =>
+            b.roomId == room.id &&
+            b.tenantUid == room.tenantUid &&
+            b.month == currentMonth,
+      );
+      _autoBilledKeys.add(key);
+      if (alreadyExists) continue;
+
+      try {
+        await firestore.createBill(
+          room: room,
+          month: currentMonth,
+          amount: room.monthlyPrice,
+          dueDate: DateTime(now.year, now.month, billingDay),
+          paymentNote: 'Sewa bulanan otomatis • Siklus tanggal $billingDay',
+        );
+      } catch (_) {
+        _autoBilledKeys.remove(key);
+      }
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    _selectedProperty = _kosProperties.first;
+    _loadOwnerKosProperties();
+  }
+
+  Future<void> _loadOwnerKosProperties() async {
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.owner.uid)
+          .get();
+      final data = doc.data();
+      final rawList = data?['kosProperties'];
+      if (rawList is List) {
+        final loaded = rawList
+            .whereType<Map>()
+            .map((e) => KosPropertyItem.fromMap(Map<String, dynamic>.from(e)))
+            .toList();
+        if (mounted) {
+          setState(() {
+            _kosProperties
+              ..clear()
+              ..addAll(loaded);
+            _selectedProperty =
+                _kosProperties.isNotEmpty ? _kosProperties.first : null;
+            _isLoadingKos = false;
+          });
+        }
+        // Bersihkan kamar lama tanpa kosId dan pastikan kamar dari properti kos sudah terbuat di Firestore.
+        await _syncLegacyAndMissingRooms(loaded);
+        return;
+      }
+    } catch (_) {
+      // Tetap tampilkan layar onboarding jika gagal memuat atau belum ada kos.
+    }
+    if (mounted) {
+      setState(() => _isLoadingKos = false);
+    }
+  }
+
+  Future<void> _syncLegacyAndMissingRooms(List<KosPropertyItem> properties) async {
+    try {
+      final firestore = ref.read(firestoreServiceProvider);
+      await firestore.deleteLegacyRoomsWithoutKosId();
+
+      if (properties.isEmpty) return;
+      final existingSnap =
+          await FirebaseFirestore.instance.collection('rooms').get();
+      final propNamesById = <String, String>{
+        for (final p in properties) p.id: p.name,
+      };
+      final existingKosIds = <String>{};
+      final backfillBatch = FirebaseFirestore.instance.batch();
+      bool hasBackfill = false;
+
+      for (final doc in existingSnap.docs) {
+        final data = doc.data();
+        final kId = data['kosId']?.toString().trim();
+        if (kId != null && kId.isNotEmpty) {
+          existingKosIds.add(kId);
+          final expectedName = propNamesById[kId];
+          final currentName = data['kosName']?.toString().trim();
+          if (expectedName != null &&
+              expectedName.isNotEmpty &&
+              currentName != expectedName) {
+            backfillBatch.update(doc.reference, {'kosName': expectedName});
+            hasBackfill = true;
+          }
+        }
+      }
+      if (hasBackfill) {
+        await backfillBatch.commit();
+      }
+
+      for (final prop in properties) {
+        if (!existingKosIds.contains(prop.id) && prop.roomTypes.isNotEmpty) {
+          await _createRoomsForProperty(prop);
+        }
+      }
+    } catch (_) {
+      // Abaikan error sinkronisasi latar belakang.
+    }
+  }
+
+  List<({String roomNumber, String roomType, int monthlyPrice, String? floor})>
+      _expandKosRoomEntries(KosPropertyItem kos) {
+    final result =
+        <({String roomNumber, String roomType, int monthlyPrice, String? floor})>[];
+    int autoNum = 101;
+
+    for (final cfg in kos.roomTypes) {
+      if (cfg.count <= 0) continue;
+      final parsedNumbers = <String>[];
+      final raw = cfg.roomNumbers.trim();
+
+      if (raw.isNotEmpty) {
+        final rangeMatch = RegExp(r'^(\d+)\s*[-–]\s*(\d+)$').firstMatch(raw);
+        if (rangeMatch != null) {
+          final start = int.tryParse(rangeMatch.group(1)!) ?? 101;
+          final end = int.tryParse(rangeMatch.group(2)!) ?? start;
+          for (var n = start; n <= end && parsedNumbers.length < cfg.count; n++) {
+            parsedNumbers.add('$n');
+          }
+        } else {
+          for (final part in raw.split(RegExp(r'[,;\s]+'))) {
+            final cleaned = part.trim();
+            if (cleaned.isNotEmpty && parsedNumbers.length < cfg.count) {
+              parsedNumbers.add(cleaned);
+            }
+          }
+        }
+      }
+
+      while (parsedNumbers.length < cfg.count) {
+        final candidate = '$autoNum';
+        autoNum++;
+        if (!parsedNumbers.contains(candidate) &&
+            !result.any((e) => e.roomNumber == candidate)) {
+          parsedNumbers.add(candidate);
+        }
+      }
+
+      for (final numStr in parsedNumbers) {
+        final firstDigit = int.tryParse(numStr.isNotEmpty ? numStr[0] : '1');
+        final floorLabel = (firstDigit != null && firstDigit >= 1 && firstDigit <= 9)
+            ? 'Lantai $firstDigit'
+            : 'Lantai 1';
+        result.add((
+          roomNumber: numStr,
+          roomType: cfg.name,
+          monthlyPrice: cfg.price > 0 ? cfg.price : 1000000,
+          floor: floorLabel,
+        ));
+      }
+    }
+    return result;
+  }
+
+  Future<void> _createRoomsForProperty(KosPropertyItem property) async {
+    final entries = _expandKosRoomEntries(property);
+    if (entries.isEmpty) return;
+    await ref.read(firestoreServiceProvider).createRoomsBatch(
+          kosId: property.id,
+          kosName: property.name,
+          entries: entries,
+        );
+  }
+
+  Future<void> _persistKosProperties() async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.owner.uid)
+          .update(<String, dynamic>{
+        'kosProperties': _kosProperties.map((e) => e.toMap()).toList(),
+      });
+    } catch (_) {
+      // Abaikan error persistensi sementara agar UI tetap responsif.
+    }
   }
 
   void _onKosSelected(KosPropertyItem property) {
@@ -162,43 +372,264 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
     });
   }
 
-  void _onKosAdded(KosPropertyItem newProperty) {
+  Future<void> _onKosAdded(KosPropertyItem newProperty) async {
     setState(() {
       _kosProperties.add(newProperty);
       _selectedProperty = newProperty;
     });
+    await _persistKosProperties();
+    try {
+      await _createRoomsForProperty(newProperty);
+    } catch (_) {
+      // Tetap lanjut jika terjadi gangguan jaringan sementara.
+    }
   }
 
-  void _onKosUpdated(KosPropertyItem updatedProperty) {
+  Future<void> _onKosUpdated(KosPropertyItem updatedProperty) async {
     setState(() {
       final index =
           _kosProperties.indexWhere((item) => item.id == updatedProperty.id);
       if (index != -1) {
         _kosProperties[index] = updatedProperty;
       }
-      if (_selectedProperty.id == updatedProperty.id) {
+      if (_selectedProperty?.id == updatedProperty.id) {
         _selectedProperty = updatedProperty;
       }
     });
+    await _persistKosProperties();
+    // Sinkronkan nama kos ke seluruh kamar milik kos ini di Firestore
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('rooms')
+          .where('kosId', isEqualTo: updatedProperty.id)
+          .get();
+      if (snap.docs.isNotEmpty) {
+        final batch = FirebaseFirestore.instance.batch();
+        for (final doc in snap.docs) {
+          batch.update(doc.reference, {'kosName': updatedProperty.name});
+        }
+        await batch.commit();
+      }
+    } catch (_) {}
   }
 
   void _onKosDeleted(KosPropertyItem property) {
     setState(() {
       _kosProperties.removeWhere((item) => item.id == property.id);
-      if (_selectedProperty.id == property.id && _kosProperties.isNotEmpty) {
-        _selectedProperty = _kosProperties.first;
+      if (_selectedProperty?.id == property.id) {
+        _selectedProperty =
+            _kosProperties.isNotEmpty ? _kosProperties.first : null;
       }
     });
+    _persistKosProperties();
+  }
+
+  void _openCreateFirstKosSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => _RegisterKosFormSheet(
+        onSaved: (newProperty) {
+          Navigator.of(sheetContext).pop();
+          _onKosAdded(newProperty);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Properti "${newProperty.name}" berhasil dibuat! Sekarang Anda bisa menambahkan kamar.',
+              ),
+              backgroundColor: AppColors.success,
+            ),
+          );
+        },
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoadingKos) {
+      return const Scaffold(
+        backgroundColor: Color(0xFFF8FAFC),
+        body: Center(
+          child: CircularProgressIndicator(color: Color(0xFF1D4ED8)),
+        ),
+      );
+    }
+
+    final currentProperty = _selectedProperty;
+    if (currentProperty == null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1D4ED8),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Icon(
+                        Icons.apartment_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Halo, ${widget.owner.name}',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const Text(
+                            'Akun Pemilik Kos',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () =>
+                          ref.read(authControllerProvider.notifier).signOut(),
+                      icon: const Icon(
+                        Icons.logout_rounded,
+                        size: 17,
+                        color: Color(0xFFDC2626),
+                      ),
+                      label: const Text(
+                        'Keluar',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFDC2626),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 68,
+                        height: 68,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFEFF6FF),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.add_home_work_rounded,
+                          size: 34,
+                          color: Color(0xFF1D4ED8),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      const Text(
+                        'Buat Properti Kos Pertama Anda',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Daftarkan nama kos, alamat, dan tipe kos Anda terlebih dahulu. Setelah itu Anda dapat menambahkan unit kamar, menerbitkan tagihan, dan mengundang penghuni via kode QR.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF64748B),
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF0D47E1),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: _openCreateFirstKosSheet,
+                          icon: const Icon(Icons.add_rounded, size: 20),
+                          label: const Text(
+                            'Daftarkan Kos Sekarang',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final pendingBillsCount = ref.watch(ownerPendingBillsBadgeProvider);
     final activeComplaintsCount = ref.watch(ownerActiveComplaintsBadgeProvider);
 
+    // Pantau kamar terisi & tagihan untuk penerbitan tagihan bulanan otomatis sesuai tanggal masuk.
+    final roomsAsync = ref.watch(roomsStreamProvider);
+    final billsAsync = ref.watch(ownerBillsStreamProvider);
+    if (roomsAsync.hasValue && billsAsync.hasValue) {
+      final loadedRooms = roomsAsync.value!;
+      final loadedBills = billsAsync.value!;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _ensureAutoMonthlyBills(loadedRooms, loadedBills);
+        }
+      });
+    }
+
     final dashboardTab = _OwnerDashboardTab(
       owner: widget.owner,
-      currentProperty: _selectedProperty,
+      currentProperty: currentProperty,
       allProperties: _kosProperties,
       onKosSelected: _onKosSelected,
       onKosAdded: _onKosAdded,
@@ -211,7 +642,8 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
       dashboardTab,
       OwnerRoomsScreen(
         owner: widget.owner,
-        kosName: _selectedProperty.name,
+        kosId: currentProperty.id,
+        kosName: currentProperty.name,
         onNavigateTab: (index) => setState(() => _selectedTab = index),
         onEditProfile: () =>
             showOwnerEditProfileDialog(context, ref, widget.owner),
@@ -221,7 +653,7 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
       ),
       OwnerBillsScreen(
         owner: widget.owner,
-        kosName: _selectedProperty.name,
+        kosName: currentProperty.name,
         onNavigateTab: (index) => setState(() => _selectedTab = index),
         onEditProfile: () =>
             showOwnerEditProfileDialog(context, ref, widget.owner),
@@ -231,7 +663,7 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
       ),
       OwnerComplaintsScreen(
         owner: widget.owner,
-        kosName: _selectedProperty.name,
+        kosName: currentProperty.name,
         onNavigateTab: (index) => setState(() => _selectedTab = index),
         onEditProfile: () =>
             showOwnerEditProfileDialog(context, ref, widget.owner),
@@ -285,42 +717,40 @@ class _OwnerDashboardTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final rooms = ref.watch(roomsStreamProvider).asData?.value ?? const [];
+    final allRooms = ref.watch(roomsStreamProvider).asData?.value ?? const [];
+    final rooms =
+        allRooms.where((r) => r.kosId == currentProperty.id).toList();
     final bills = ref.watch(ownerBillsStreamProvider).asData?.value ?? const [];
     final complaints =
         ref.watch(ownerComplaintsStreamProvider).asData?.value ?? const [];
 
-    final totalRooms = rooms.isNotEmpty ? rooms.length : currentProperty.totalRooms;
+    final totalRooms = rooms.length;
     final occupiedRooms =
         rooms.where((r) => r.status == RoomStatuses.terisi).toList();
-    final occupiedCount =
-        rooms.isNotEmpty ? occupiedRooms.length : currentProperty.occupiedRooms;
-    final emptyCount = rooms.isNotEmpty
-        ? rooms.where((r) => r.status == RoomStatuses.kosong).length
-        : (totalRooms - occupiedCount);
-    final maintenanceCount = rooms.isNotEmpty
-        ? rooms.where((r) => r.status == RoomStatuses.perbaikan).length
-        : 0;
+    final occupiedCount = occupiedRooms.length;
+    final emptyCount =
+        rooms.where((r) => r.status == RoomStatuses.kosong).length;
+    final maintenanceCount =
+        rooms.where((r) => r.status == RoomStatuses.perbaikan).length;
 
     final occupancyRatio =
-        totalRooms > 0 ? (occupiedCount / totalRooms).clamp(0.0, 1.0) : 0.83;
+        totalRooms > 0 ? (occupiedCount / totalRooms).clamp(0.0, 1.0) : 0.0;
     final occupancyPercent = (occupancyRatio * 100).round();
 
     // Perhitungan Keuangan
     final paidBills =
         bills.where((b) => b.status == BillStatuses.lunas).toList();
-    final totalIncome = paidBills.fold<int>(0, (sum, b) => sum + b.amount);
-    final displayIncomeStr = totalIncome > 0
-        ? CurrencyFormatter.formatCompactRupiah(totalIncome)
-        : currentProperty.monthlyRevenueText;
+    final totalIncome = paidBills.fold<int>(0, (acc, b) => acc + b.amount);
+    final displayIncomeStr = CurrencyFormatter.formatCompactRupiah(totalIncome);
 
     final unpaidBills =
         bills.where((b) => b.status == BillStatuses.belumBayar).toList();
-    final totalUnpaid = unpaidBills.fold<int>(0, (sum, b) => sum + b.amount);
-    final displayUnpaidStr = totalUnpaid > 0
-        ? CurrencyFormatter.formatCompactRupiah(totalUnpaid)
-        : 'Rp 3,2 jt';
-    final unpaidPenghuniCount = unpaidBills.isNotEmpty ? unpaidBills.length : 2;
+    final totalUnpaid = unpaidBills.fold<int>(0, (acc, b) => acc + b.amount);
+    final displayUnpaidStr = CurrencyFormatter.formatCompactRupiah(totalUnpaid);
+    final unpaidPenghuniCount = unpaidBills
+        .map((b) => b.tenantUid.isNotEmpty ? b.tenantUid : b.roomId)
+        .toSet()
+        .length;
 
     // Keluhan
     final activeComplaints =
@@ -330,17 +760,15 @@ class _OwnerDashboardTab extends ConsumerWidget {
             c.urgency == ComplaintUrgencies.darurat ||
             c.urgency == ComplaintUrgencies.tinggi)
         .toList();
-    final activeTicketsCount =
-        activeComplaints.isNotEmpty ? activeComplaints.length : 3;
-    final urgentTicketsCount =
-        urgentComplaints.isNotEmpty ? urgentComplaints.length : 1;
+    final activeTicketsCount = activeComplaints.length;
+    final urgentTicketsCount = urgentComplaints.length;
 
-    // Tindakan Cepat (Menunggu Verifikasi & Darurat)
+    // Tindakan Cepat (Menunggu Verifikasi & Keluhan Aktif)
     final pendingVerifyBills = bills
         .where((b) => b.status == BillStatuses.menungguVerifikasi)
         .toList();
-    final urgentActionsCount = (pendingVerifyBills.isNotEmpty ? 1 : 1) +
-        (urgentComplaints.isNotEmpty ? 1 : 1);
+    final urgentActionsCount =
+        pendingVerifyBills.length + activeComplaints.length;
 
     return SafeArea(
       child: RefreshIndicator(
@@ -389,7 +817,7 @@ class _OwnerDashboardTab extends ConsumerWidget {
               context,
               ref,
               pendingBills: pendingVerifyBills,
-              urgentComplaints: urgentComplaints,
+              urgentComplaints: activeComplaints,
               urgentCount: urgentActionsCount,
             ),
             const SizedBox(height: 22),
@@ -511,7 +939,7 @@ class _OwnerDashboardTab extends ConsumerWidget {
           ),
         ),
 
-        // Lonceng Notifikasi dengan Red Dot
+        // Lonceng Notifikasi (titik merah hanya muncul jika ada notifikasi baru)
         IconButton(
           onPressed: () => openNotificationsSheet(context, ref),
           tooltip: 'Notifikasi',
@@ -523,18 +951,19 @@ class _OwnerDashboardTab extends ConsumerWidget {
                 size: 24,
                 color: Color(0xFF475569),
               ),
-              Positioned(
-                top: 2,
-                right: 2,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFDC2626),
-                    shape: BoxShape.circle,
+              if (ref.watch(ownerHasUnreadNotificationProvider))
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFDC2626),
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -550,6 +979,8 @@ class _OwnerDashboardTab extends ConsumerWidget {
 
   // Pop-up Bottom Sheet Notifikasi (Pembayaran & Keluhan)
   void openNotificationsSheet(BuildContext context, WidgetRef ref) {
+    final sig = ref.read(ownerNotificationSignatureProvider);
+    ref.read(ownerSeenNotificationProvider.notifier).markSeen(sig);
     final bills = ref.read(ownerBillsStreamProvider).asData?.value ?? const [];
     final complaints =
         ref.read(ownerComplaintsStreamProvider).asData?.value ?? const [];
@@ -592,51 +1023,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
           targetTab: 3,
         ),
       );
-    }
-
-    // Fallback data contoh bila Firestore belum berisi transaksi/keluhan aktif
-    if (items.isEmpty) {
-      items.addAll(const [
-        _OwnerNotificationItem(
-          type: 'pembayaran',
-          title: 'Pembayaran Masuk • Kamar 204',
-          subtitle:
-              'Andi Pratama mengirim bukti transfer Bank BCA sebesar Rp 1.500.000 (Periode Nov - Des 2024).',
-          timeLabel: '14 menit lalu',
-          badgeLabel: 'Perlu Verifikasi',
-          isUrgent: false,
-          targetTab: 2,
-        ),
-        _OwnerNotificationItem(
-          type: 'keluhan',
-          title: 'Keluhan Darurat • Kamar 102',
-          subtitle:
-              'Rina S. melaporkan: AC Kamar Mati & Meneteskan Air deras ke kasur.',
-          timeLabel: '32 menit lalu',
-          badgeLabel: 'Darurat',
-          isUrgent: true,
-          targetTab: 3,
-        ),
-        _OwnerNotificationItem(
-          type: 'pembayaran',
-          title: 'Pembayaran Lunas • Kamar 101',
-          subtitle:
-              'Budi Hartanto telah menyelesaikan pembayaran sewa bulan ini sebesar Rp 1.500.000.',
-          timeLabel: '2 jam lalu',
-          badgeLabel: 'Lunas',
-          isUrgent: false,
-          targetTab: 2,
-        ),
-        _OwnerNotificationItem(
-          type: 'keluhan',
-          title: 'Keluhan Fasilitas • Kamar 201',
-          subtitle: 'Laporan lampu kamar mandi redup, butuh penggantian bohlam.',
-          timeLabel: 'Kemarin',
-          badgeLabel: 'Keluhan',
-          isUrgent: false,
-          targetTab: 3,
-        ),
-      ]);
     }
 
     String selectedFilter = 'semua';
@@ -989,13 +1375,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
     );
   }
 
-  // Dialog Edit Profile Pemilik (delegasi ke fungsi top-level bersama)
-  Future<void> _showEditProfileDialog(
-    BuildContext context,
-    WidgetRef ref,
-  ) =>
-      showOwnerEditProfileDialog(context, ref, owner);
-
   // 2. Hero Card Info Kos & Tombol QR Code
   Widget _buildKosHeroCard(
     BuildContext context,
@@ -1201,7 +1580,7 @@ class _OwnerDashboardTab extends ConsumerWidget {
                 icon: Icons.payments_outlined,
                 iconColor: const Color(0xFF2563EB),
                 iconBgColor: const Color(0xFFEFF6FF),
-                badgeText: '+12% bln lalu',
+                badgeText: null,
                 badgeBgColor: const Color(0xFFEFF6FF),
                 badgeTextColor: const Color(0xFF2563EB),
                 title: 'Pemasukan Bulan Ini',
@@ -1266,7 +1645,7 @@ class _OwnerDashboardTab extends ConsumerWidget {
                 icon: Icons.support_agent_outlined,
                 iconColor: const Color(0xFF0D9488),
                 iconBgColor: const Color(0xFFF0FDFA),
-                badgeText: 'Darurat',
+                badgeText: null,
                 badgeBgColor: const Color(0xFFCCFBF1),
                 badgeTextColor: const Color(0xFF0F766E),
                 title: 'Keluhan Aktif',
@@ -1321,6 +1700,7 @@ class _OwnerDashboardTab extends ConsumerWidget {
                 onTap: () => showOwnerAddOrEditRoomDialog(
                   context,
                   ref,
+                  kosId: currentProperty.id,
                   kosName: currentProperty.name,
                 ),
               ),
@@ -1339,6 +1719,45 @@ class _OwnerDashboardTab extends ConsumerWidget {
                   context,
                   ref,
                   kosName: currentProperty.name,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            // Tata Tertib Kos
+            Expanded(
+              child: _QuickActionButton(
+                icon: Icons.gavel_rounded,
+                iconBgColor: const Color(0xFFECFDF5),
+                iconColor: const Color(0xFF0F766E),
+                title: 'Tata Tertib',
+                subtitle: 'Aturan Kos',
+                onTap: () => showOwnerKosSettingsDialog(
+                  context,
+                  ref,
+                  kosName: currentProperty.name,
+                  initialTab: 0,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // Kontak & Darurat
+            Expanded(
+              child: _QuickActionButton(
+                icon: Icons.contact_phone_outlined,
+                iconBgColor: const Color(0xFFFEF2F2),
+                iconColor: const Color(0xFFDC2626),
+                title: 'Kontak Darurat',
+                subtitle: 'Pemilik & Admin',
+                onTap: () => showOwnerKosSettingsDialog(
+                  context,
+                  ref,
+                  kosName: currentProperty.name,
+                  initialTab: 1,
                 ),
               ),
             ),
@@ -1366,56 +1785,87 @@ class _OwnerDashboardTab extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        const Row(
           children: [
-            const Icon(
-              Icons.notifications_active_outlined,
-              color: Color(0xFFDC2626),
+            Icon(
+              Icons.support_agent_outlined,
+              color: Color(0xFF0D47E1),
               size: 20,
             ),
-            const SizedBox(width: 6),
-            const Text(
-              'Perlu Tindakan Cepat',
+            SizedBox(width: 6),
+            Text(
+              'Keluhan',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF1E293B),
               ),
             ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEE2E2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                '$urgentCount Mendesak',
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFFDC2626),
-                ),
-              ),
-            ),
           ],
         ),
         const SizedBox(height: 12),
 
-        // Action Item 1: Bukti Pembayaran Menunggu Verifikasi
-        _buildPaymentActionCard(
-          context,
-          ref,
-          pendingBill: firstPendingBill,
-        ),
-        const SizedBox(height: 12),
-
-        // Action Item 2: Keluhan AC / Darurat
-        _buildComplaintActionCard(
-          context,
-          ref,
-          complaint: firstUrgentComplaint,
-        ),
+        if (!hasPendingBill && !hasUrgentComplaint)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.check_circle_outline_rounded,
+                  color: Color(0xFF15803D),
+                  size: 24,
+                ),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Semua Terkendali',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Belum ada bukti bayar menunggu verifikasi atau keluhan aktif saat ini.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          )
+        else ...[
+          if (hasPendingBill) ...[
+            // Action Item 1: Bukti Pembayaran Menunggu Verifikasi
+            _buildPaymentActionCard(
+              context,
+              ref,
+              pendingBill: firstPendingBill,
+            ),
+            if (hasUrgentComplaint) const SizedBox(height: 12),
+          ],
+          if (hasUrgentComplaint)
+            // Action Item 2: Keluhan Aktif
+            _buildComplaintActionCard(
+              context,
+              ref,
+              complaint: firstUrgentComplaint,
+            ),
+        ],
       ],
     );
   }
@@ -1733,21 +2183,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFB91C1C),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text(
-                  'Darurat',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
                 ),
               ),
             ],
@@ -2420,7 +2855,7 @@ class _OwnerDashboardTab extends ConsumerWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Thumbnail Foto Kos Asli
+              // Thumbnail Foto Kos Asli (atau ikon properti jika belum unggah foto)
               Container(
                 width: 72,
                 height: 72,
@@ -2430,33 +2865,26 @@ class _OwnerDashboardTab extends ConsumerWidget {
                   border: Border.all(color: const Color(0xFFDBEAFE)),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: property.imageAsset != null
-                    ? Image.asset(
-                        property.imageAsset!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Center(
-                          child: Icon(
-                            property.type.contains('Putri')
-                                ? Icons.apartment_rounded
-                                : (property.type == 'Campur'
-                                    ? Icons.villa_rounded
-                                    : Icons.home_work_rounded),
-                            color: property.bannerColor,
-                            size: 32,
-                          ),
-                        ),
-                      )
-                    : Center(
-                        child: Icon(
-                          property.type.contains('Putri')
-                              ? Icons.apartment_rounded
-                              : (property.type == 'Campur'
-                                  ? Icons.villa_rounded
-                                  : Icons.home_work_rounded),
-                          color: property.bannerColor,
-                          size: 32,
-                        ),
+                child: Builder(
+                  builder: (_) {
+                    final bytes =
+                        ImageProofHelper.decodeDataUri(property.imageAsset);
+                    if (bytes != null) {
+                      return Image.memory(bytes, fit: BoxFit.cover);
+                    }
+                    return Center(
+                      child: Icon(
+                        property.type.contains('Putri')
+                            ? Icons.apartment_rounded
+                            : (property.type == 'Campur'
+                                ? Icons.villa_rounded
+                                : Icons.home_work_rounded),
+                        color: property.bannerColor,
+                        size: 32,
                       ),
+                    );
+                  },
+                ),
               ),
               const SizedBox(width: 12),
 
@@ -2971,38 +3399,43 @@ class _OwnerDashboardTab extends ConsumerWidget {
         )
         .toList();
 
-    final displayOptions = availableRooms.isNotEmpty
-        ? availableRooms
-        : const <_QrRoomOption>[
-            _QrRoomOption(
-              roomNumber: '103',
-              floorLabel: 'Lantai 1 • Siap Huni',
-              specLabel: 'Tipe Deluxe • AC, KM Dalam, Kasur Queen',
-              monthlyPrice: 1800000,
-              inviteCode: 'KOS-103-DLX',
+    if (availableRooms.isEmpty) {
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            'Belum Ada Kamar Kosong',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+          content: const Text(
+            'Tambahkan kamar berstatus Kosong terlebih dahulu di menu Kamar agar kode QR undangan tersedia untuk penghuni.',
+            style: TextStyle(fontSize: 13, color: Color(0xFF475569)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Tutup'),
             ),
-            _QrRoomOption(
-              roomNumber: '205',
-              floorLabel: 'Lantai 2 • Siap Huni',
-              specLabel: 'Tipe Standard • AC, KM Luar',
-              monthlyPrice: 1500000,
-              inviteCode: 'KOS-205-STD',
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF1D4ED8),
+              ),
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                onNavigateTab(1);
+              },
+              child: const Text('Buka Menu Kamar'),
             ),
-            _QrRoomOption(
-              roomNumber: '208',
-              floorLabel: 'Lantai 2 • Siap Huni',
-              specLabel: 'Tipe VIP • Balkon, Water Heater, Smart TV',
-              monthlyPrice: 2200000,
-              inviteCode: 'KOS-208-VIP',
-            ),
-            _QrRoomOption(
-              roomNumber: '301',
-              floorLabel: 'Lantai 3 • Siap Huni',
-              specLabel: 'Tipe Standard Plus • AC, KM Dalam',
-              monthlyPrice: 1650000,
-              inviteCode: 'KOS-301-STP',
-            ),
-          ];
+          ],
+        ),
+      );
+      return;
+    }
+
+    final displayOptions = availableRooms;
 
     int selectedIndex = 0;
     DateTime startDate = DateTime.now();
@@ -3146,7 +3579,10 @@ class _OwnerDashboardTab extends ConsumerWidget {
                                   children: [
                                     SizedBox.expand(
                                       child: CustomPaint(
-                                        painter: _MockQrCodePainter(),
+                                        painter: _MockQrCodePainter(
+                                          data:
+                                              'KOSKU:ROOM:${selectedRoom.inviteCode}',
+                                        ),
                                       ),
                                     ),
                                     Container(
@@ -3656,176 +4092,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
     );
   }
 
-  Widget _buildDummyRoomQRCard(
-    BuildContext context,
-    String roomNumber,
-    String type,
-    String code,
-  ) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
-      child: ListTile(
-        leading: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            roomNumber,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF2563EB),
-            ),
-          ),
-        ),
-        title: Text(
-          'Kamar $roomNumber (Tipe $type)',
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-        ),
-        subtitle:
-            Text('Kode Undangan: $code', style: const TextStyle(fontSize: 12)),
-        trailing: const Icon(Icons.qr_code_2_rounded, color: Color(0xFF2563EB)),
-        onTap: () {
-          Navigator.pop(context);
-          _showQRCodeDialog(
-            context,
-            roomNumber: roomNumber,
-            roomType: type,
-            inviteCode: code,
-          );
-        },
-      ),
-    );
-  }
-
-  // Dialog Tampilan QR Code & Kode Undangan
-  void _showQRCodeDialog(
-    BuildContext context, {
-    required String roomNumber,
-    required String roomType,
-    required String inviteCode,
-  }) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Center(
-            child: Column(
-              children: [
-                Text(
-                  'Kamar $roomNumber ($roomType)',
-                  style: const TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 2),
-                const Text(
-                  'Scan QR untuk Gabung Kamar Ini',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                ),
-              ],
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Mock QR Display
-              Container(
-                width: 180,
-                height: 180,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0), width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: CustomPaint(
-                  painter: _MockQrCodePainter(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Kode Undangan:',
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-              ),
-              const SizedBox(height: 4),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      inviteCode,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1D4ED8),
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      onTap: () {
-                        Clipboard.setData(ClipboardData(text: inviteCode));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Kode $inviteCode disalin!')),
-                        );
-                      },
-                      child: const Icon(
-                        Icons.copy_rounded,
-                        size: 18,
-                        color: Color(0xFF2563EB),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Tutup'),
-            ),
-            FilledButton.icon(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: inviteCode));
-                Navigator.pop(dialogContext);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                      content: Text('Kode $inviteCode berhasil disalin!')),
-                );
-              },
-              icon: const Icon(Icons.share, size: 16),
-              label: const Text('Salin & Bagikan'),
-            ),
-          ],
-        );
-      },
-    );
-  }
 }
 
 /// Widget formulir bottom sheet untuk mendaftarkan kos baru atau mengedit kos yang ada.
@@ -3843,16 +4109,11 @@ class _RegisterKosFormSheet extends StatefulWidget {
 }
 
 class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
-  static const List<String> _availablePhotos = [
-    'assets/images/kost_default.jpg',
-    'assets/images/kost_griya_harmoni.jpg',
-    'assets/images/kost_putri_melati.jpg',
-  ];
-
   late final TextEditingController _nameController;
   late final TextEditingController _addressController;
   late String _selectedType;
-  late String _selectedPhoto;
+  String? _selectedPhoto;
+  bool _isPickingPhoto = false;
   late List<_RoomTypeEntry> _roomTypes;
 
   bool get _isEditing => widget.initialProperty != null;
@@ -3862,10 +4123,10 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
     super.initState();
     final initial = widget.initialProperty;
     _nameController = TextEditingController(
-      text: initial?.name ?? 'Kost Griya Harmoni 2',
+      text: initial?.name ?? '',
     );
     _addressController = TextEditingController(
-      text: initial?.address ?? 'Jl. Tebet Timur Dalam No. 12, Jakarta Selatan',
+      text: initial?.address ?? '',
     );
 
     if (initial != null) {
@@ -3876,7 +4137,10 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
       } else {
         _selectedType = 'Putra';
       }
-      _selectedPhoto = initial.imageAsset ?? _availablePhotos.first;
+      _selectedPhoto =
+          (initial.imageAsset?.startsWith('data:image/') ?? false)
+              ? initial.imageAsset
+              : null;
       if (initial.roomTypes.isNotEmpty) {
         _roomTypes = initial.roomTypes
             .map((r) => _RoomTypeEntry(
@@ -3887,38 +4151,12 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                 ))
             .toList();
       } else {
-        _roomTypes = [
-          _RoomTypeEntry(
-            name: 'Kamar Standard',
-            count: initial.totalRooms,
-            price: 1500000,
-            roomNumbers: '101 - ${100 + initial.totalRooms}',
-          ),
-        ];
+        _roomTypes = [];
       }
     } else {
       _selectedType = 'Putra';
-      _selectedPhoto = _availablePhotos.first;
-      _roomTypes = [
-        _RoomTypeEntry(
-          name: 'Kamar Standard (AC, KM Luar)',
-          count: 5,
-          price: 1500000,
-          roomNumbers: '101 - 105',
-        ),
-        _RoomTypeEntry(
-          name: 'Kamar Deluxe (AC, KM Dalam)',
-          count: 3,
-          price: 2000000,
-          roomNumbers: '201 - 203',
-        ),
-        _RoomTypeEntry(
-          name: 'Kamar VIP (Balkon, Water Heater)',
-          count: 2,
-          price: 2500000,
-          roomNumbers: '301 - 302',
-        ),
-      ];
+      _selectedPhoto = null;
+      _roomTypes = [];
     }
   }
 
@@ -3929,7 +4167,7 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
     super.dispose();
   }
 
-  int get _totalRooms => _roomTypes.fold<int>(0, (sum, item) => sum + item.count);
+  int get _totalRooms => _roomTypes.fold<int>(0, (acc, item) => acc + item.count);
 
   @override
   Widget build(BuildContext context) {
@@ -4380,89 +4618,194 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 5: Foto Properti Kos Utama
+                    // Field 5: Foto Properti Kos Utama (Opsional - Kamera/Galeri)
                     const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Icon(Icons.camera_alt_outlined, size: 15, color: Color(0xFF1D4ED8)),
-                        SizedBox(width: 6),
+                        Row(
+                          children: [
+                            Icon(Icons.camera_alt_outlined, size: 15, color: Color(0xFF1D4ED8)),
+                            SizedBox(width: 6),
+                            Text(
+                              'Foto Properti Kos Utama',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                          ],
+                        ),
                         Text(
-                          'Foto Properti Kos Utama',
+                          'Opsional',
                           style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
+                            fontSize: 11,
+                            color: Color(0xFF64748B),
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     InkWell(
-                      onTap: () {
-                        final nextIdx =
-                            (_availablePhotos.indexOf(_selectedPhoto) + 1) %
-                                _availablePhotos.length;
-                        setState(() {
-                          _selectedPhoto = _availablePhotos[nextIdx];
-                        });
-                      },
+                      onTap: _isPickingPhoto
+                          ? null
+                          : () async {
+                              setState(() => _isPickingPhoto = true);
+                              try {
+                                final picked =
+                                    await ImageProofHelper.pickAndCompress(
+                                  context,
+                                );
+                                if (picked != null && mounted) {
+                                  setState(() {
+                                    _selectedPhoto = picked.dataUri;
+                                  });
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Gagal memuat foto: $e'),
+                                      backgroundColor: AppColors.danger,
+                                    ),
+                                  );
+                                }
+                              } finally {
+                                if (mounted) {
+                                  setState(() => _isPickingPhoto = false);
+                                }
+                              }
+                            },
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
                         height: 140,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: const Color(0xFFF0F4FF),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: const Color(0xFFDCE7FE)),
                         ),
                         clipBehavior: Clip.antiAlias,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.asset(
-                              _selectedPhoto,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const Center(
-                                child: Icon(
-                                  Icons.add_a_photo_outlined,
-                                  size: 28,
-                                  color: Color(0xFF2563EB),
+                        child: _isPickingPhoto
+                            ? const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF1D4ED8),
                                 ),
-                              ),
-                            ),
-                            Positioned(
-                              bottom: 8,
-                              right: 8,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.65),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.photo_camera_outlined,
-                                      size: 14,
-                                      color: Colors.white,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      'Ganti Foto',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.white,
+                              )
+                            : Builder(
+                                builder: (_) {
+                                  final bytes = ImageProofHelper.decodeDataUri(
+                                    _selectedPhoto,
+                                  );
+                                  if (bytes == null) {
+                                    return const Center(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.add_a_photo_outlined,
+                                            size: 28,
+                                            color: Color(0xFF1D4ED8),
+                                          ),
+                                          SizedBox(height: 8),
+                                          Text(
+                                            'Unggah Foto Properti Kos',
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: Color(0xFF1D4ED8),
+                                            ),
+                                          ),
+                                          SizedBox(height: 2),
+                                          Text(
+                                            'Pilih dari Kamera atau Galeri (JPG/PNG)',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: Color(0xFF64748B),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ),
-                                  ],
-                                ),
+                                    );
+                                  }
+                                  return Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Image.memory(bytes, fit: BoxFit.cover),
+                                      Positioned(
+                                        bottom: 8,
+                                        right: 8,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            InkWell(
+                                              onTap: () => setState(
+                                                () => _selectedPhoto = null,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 9,
+                                                  vertical: 5,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.red
+                                                      .withValues(alpha: 0.85),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                                child: const Text(
+                                                  'Hapus',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 10,
+                                                vertical: 5,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.black
+                                                    .withValues(alpha: 0.65),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons.photo_camera_outlined,
+                                                    size: 14,
+                                                    color: Colors.white,
+                                                  ),
+                                                  SizedBox(width: 4),
+                                                  Text(
+                                                    'Ganti Foto',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
                               ),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                   ],
@@ -4479,20 +4822,26 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                 child: ElevatedButton.icon(
                   onPressed: () {
                     final existing = widget.initialProperty;
+                    final cleanedName = _nameController.text.trim();
+                    final cleanedAddress = _addressController.text.trim();
+                    if (cleanedName.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Nama properti kos wajib diisi.'),
+                          backgroundColor: AppColors.danger,
+                        ),
+                      );
+                      return;
+                    }
                     final savedKos = KosPropertyItem(
                       id: existing?.id ??
                           'kos-${DateTime.now().millisecondsSinceEpoch}',
-                      name: _nameController.text.trim().isEmpty
-                          ? (existing?.name ?? 'Kost Griya Harmoni 2')
-                          : _nameController.text.trim(),
+                      name: cleanedName,
                       type: _selectedType == 'Putri'
                           ? 'Khusus Putri'
                           : _selectedType,
-                      address: _addressController.text.trim().isEmpty
-                          ? (existing?.address ??
-                              'Jl. Tebet Timur Dalam No. 12, Jakarta Selatan')
-                          : _addressController.text.trim(),
-                      totalRooms: _totalRooms > 0 ? _totalRooms : 10,
+                      address: cleanedAddress.isEmpty ? '-' : cleanedAddress,
+                      totalRooms: _totalRooms,
                       occupiedRooms: existing?.occupiedRooms ?? 0,
                       monthlyRevenueText: existing?.monthlyRevenueText ?? 'Rp 0',
                       status: existing?.status ?? 'Aktif Digunakan',
@@ -4594,7 +4943,7 @@ class _MetricCard extends StatelessWidget {
     required this.icon,
     required this.iconColor,
     required this.iconBgColor,
-    required this.badgeText,
+    this.badgeText,
     required this.badgeBgColor,
     required this.badgeTextColor,
     required this.title,
@@ -4608,7 +4957,7 @@ class _MetricCard extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
   final Color iconBgColor;
-  final String badgeText;
+  final String? badgeText;
   final Color badgeBgColor;
   final Color badgeTextColor;
   final String title;
@@ -4654,24 +5003,25 @@ class _MetricCard extends StatelessWidget {
                     ),
                     child: Icon(icon, color: iconColor, size: 17),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: badgeBgColor,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      badgeText,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: badgeTextColor,
+                  if (badgeText != null && badgeText!.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeBgColor,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        badgeText!,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: badgeTextColor,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -4716,7 +5066,7 @@ class _MetricCard extends StatelessWidget {
                 ),
               ],
 
-              if (bottomWidget != null) bottomWidget!,
+              ?bottomWidget,
             ],
           ),
         ),
@@ -5295,51 +5645,45 @@ class _RoomDisplayItem {
   final String status;
 }
 
-/// Custom painter untuk menggambar visual representasi QR code yang rapi
+/// Custom painter untuk menggambar QR code undangan kamar asli yang dapat dipindai
 class _MockQrCodePainter extends CustomPainter {
+  _MockQrCodePainter({required this.data})
+      : _qr = zxing.Encoder.encode(
+          data,
+          zxing.ErrorCorrectionLevel.h,
+        );
+
+  final String data;
+  final zxing.QRCode _qr;
+
   @override
   void paint(Canvas canvas, Size size) {
+    final matrix = _qr.matrix;
+    if (matrix == null) return;
+
     final paint = Paint()
-      ..color = const Color(0xFF1E293B)
+      ..color = const Color(0xFF0F172A)
       ..style = PaintingStyle.fill;
 
-    // Corner finder patterns (3 sudut)
-    void drawFinder(double x, double y, double s) {
-      // Outer rect
-      canvas.drawRect(Rect.fromLTWH(x, y, s, s), paint);
-      // Inner white
-      canvas.drawRect(
-        Rect.fromLTWH(x + s * 0.15, y + s * 0.15, s * 0.7, s * 0.7),
-        Paint()..color = Colors.white,
-      );
-      // Center dark
-      canvas.drawRect(
-        Rect.fromLTWH(x + s * 0.3, y + s * 0.3, s * 0.4, s * 0.4),
-        paint,
-      );
-    }
+    final cols = matrix.width;
+    final rows = matrix.height;
+    if (cols <= 0 || rows <= 0) return;
 
-    final cornerSize = size.width * 0.28;
-    drawFinder(0, 0, cornerSize);
-    drawFinder(size.width - cornerSize, 0, cornerSize);
-    drawFinder(0, size.height - cornerSize, cornerSize);
+    const quietZone = 1;
+    final totalCols = cols + quietZone * 2;
+    final totalRows = rows + quietZone * 2;
+    final cellW = size.width / totalCols;
+    final cellH = size.height / totalRows;
 
-    // Random-looking matrix dots pattern in the middle
-    final step = size.width / 12;
-    for (int r = 0; r < 12; r++) {
-      for (int c = 0; c < 12; c++) {
-        // Skip corner finder zones
-        final inTopLeft = r < 4 && c < 4;
-        final inTopRight = r < 4 && c > 7;
-        final inBottomLeft = r > 7 && c < 4;
-        if (inTopLeft || inTopRight || inBottomLeft) continue;
-
-        // Deterministic pseudo-random pattern
-        if ((r * 7 + c * 13 + (r * c)) % 3 == 0) {
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(c * step + 2, r * step + 2, step - 3, step - 3),
-              const Radius.circular(2),
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < cols; x++) {
+        if (matrix.get(x, y) == 1) {
+          canvas.drawRect(
+            Rect.fromLTWH(
+              (x + quietZone) * cellW,
+              (y + quietZone) * cellH,
+              cellW + 0.35,
+              cellH + 0.35,
             ),
             paint,
           );
@@ -5349,5 +5693,6 @@ class _MockQrCodePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _MockQrCodePainter oldDelegate) =>
+      oldDelegate.data != data;
 }

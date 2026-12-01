@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_statuses.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/date_formatter.dart';
+import '../../core/utils/image_proof_helper.dart';
 import '../../models/bill_model.dart';
+import '../../models/kos_settings_model.dart';
 import '../../models/room_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/bills_provider.dart';
+import '../../providers/kos_settings_provider.dart';
 import '../../providers/rooms_provider.dart';
 import 'join_room_sheet.dart';
 import 'resident_info_dialog.dart';
@@ -23,7 +27,8 @@ Future<void> showResidentSubmitPaymentDialog(
 ) async {
   final noteController = TextEditingController();
   DateTime selectedTransferDate = DateTime.now();
-  String? attachedProof;
+  PickedProofImage? attachedProof;
+  bool isPickingProof = false;
   String? validationError;
 
   bool isSameDay(DateTime a, DateTime b) =>
@@ -104,7 +109,9 @@ Future<void> showResidentSubmitPaymentDialog(
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Periode ${DateFormatter.formatYearMonth(bill.month)} • Kamar ${bill.roomNumber}',
+                      bill.isAdditionalCharge
+                          ? '${bill.displayExtraTitle} • Kamar ${bill.roomNumber}'
+                          : 'Periode ${DateFormatter.formatYearMonth(bill.month)} • Kamar ${bill.roomNumber}',
                       style: const TextStyle(
                         fontSize: 13,
                         color: Color(0xFF64748B),
@@ -263,150 +270,266 @@ Future<void> showResidentSubmitPaymentDialog(
                       ),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(18),
-                        onTap: () async {
-                          final picked = await _promptPaymentProofInput(
-                            dialogContext,
-                            initialValue: attachedProof,
-                          );
-                          if (picked != null && picked.trim().isNotEmpty) {
-                            setDialogState(() {
-                              attachedProof = picked.trim();
-                              validationError = null;
-                            });
-                          }
-                        },
+                        onTap: isPickingProof || isSubmitting
+                            ? null
+                            : () async {
+                                setDialogState(() => isPickingProof = true);
+                                try {
+                                  final picked =
+                                      await ImageProofHelper.pickAndCompress(
+                                    dialogContext,
+                                  );
+                                  if (picked != null && dialogContext.mounted) {
+                                    setDialogState(() {
+                                      attachedProof = picked;
+                                      validationError = null;
+                                    });
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Gagal memuat bukti: $e'),
+                                        backgroundColor: AppColors.danger,
+                                      ),
+                                    );
+                                  }
+                                } finally {
+                                  if (dialogContext.mounted) {
+                                    setDialogState(
+                                      () => isPickingProof = false,
+                                    );
+                                  }
+                                }
+                              },
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 18,
                           ),
-                          child: attachedProof == null
-                              ? Column(
-                                  children: [
-                                    Container(
-                                      width: 46,
-                                      height: 46,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFFDCE7FE),
-                                        shape: BoxShape.circle,
+                          child: isPickingProof
+                              ? const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 16),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.2,
+                                          color: ResidentPalette.primaryBlue,
+                                        ),
                                       ),
-                                      child: const Icon(
-                                        Icons.cloud_upload_outlined,
-                                        color: ResidentPalette.primaryBlue,
-                                        size: 24,
+                                      SizedBox(width: 10),
+                                      Text(
+                                        'Memproses gambar bukti...',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: ResidentPalette.primaryBlue,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    const Text(
-                                      'Ketuk untuk unggah bukti bayar',
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0F172A),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    const Text(
-                                      'Format JPG, PNG, atau PDF',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFF64748B),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
+                                    ],
+                                  ),
+                                )
+                              : attachedProof == null
+                                  ? Column(
                                       children: [
-                                        _UploadSourceChip(
-                                          icon: Icons.photo_camera_outlined,
-                                          label: 'Kamera',
-                                          onTap: () {
+                                        Container(
+                                          width: 46,
+                                          height: 46,
+                                          decoration: const BoxDecoration(
+                                            color: Color(0xFFDCE7FE),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.cloud_upload_outlined,
+                                            color: ResidentPalette.primaryBlue,
+                                            size: 24,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        const Text(
+                                          'Ketuk untuk unggah bukti bayar',
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        const Text(
+                                          'Format JPG atau PNG (maks. 5 MB)',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xFF64748B),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            _UploadSourceChip(
+                                              icon: Icons.photo_camera_outlined,
+                                              label: 'Kamera',
+                                              onTap: () async {
+                                                setDialogState(
+                                                  () => isPickingProof = true,
+                                                );
+                                                try {
+                                                  final picked =
+                                                      await ImageProofHelper
+                                                          .pickAndCompress(
+                                                    dialogContext,
+                                                    source: ImageSource.camera,
+                                                  );
+                                                  if (picked != null &&
+                                                      dialogContext.mounted) {
+                                                    setDialogState(() {
+                                                      attachedProof = picked;
+                                                      validationError = null;
+                                                    });
+                                                  }
+                                                } catch (e) {
+                                                  if (context.mounted) {
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    ).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          'Gagal membuka kamera: $e',
+                                                        ),
+                                                        backgroundColor:
+                                                            AppColors.danger,
+                                                      ),
+                                                    );
+                                                  }
+                                                } finally {
+                                                  if (dialogContext.mounted) {
+                                                    setDialogState(
+                                                      () => isPickingProof =
+                                                          false,
+                                                    );
+                                                  }
+                                                }
+                                              },
+                                            ),
+                                            const SizedBox(width: 10),
+                                            _UploadSourceChip(
+                                              icon:
+                                                  Icons.photo_library_outlined,
+                                              label: 'Galeri',
+                                              onTap: () async {
+                                                setDialogState(
+                                                  () => isPickingProof = true,
+                                                );
+                                                try {
+                                                  final picked =
+                                                      await ImageProofHelper
+                                                          .pickAndCompress(
+                                                    dialogContext,
+                                                    source: ImageSource.gallery,
+                                                  );
+                                                  if (picked != null &&
+                                                      dialogContext.mounted) {
+                                                    setDialogState(() {
+                                                      attachedProof = picked;
+                                                      validationError = null;
+                                                    });
+                                                  }
+                                                } catch (e) {
+                                                  if (context.mounted) {
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    ).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          'Gagal memilih galeri: $e',
+                                                        ),
+                                                        backgroundColor:
+                                                            AppColors.danger,
+                                                      ),
+                                                    );
+                                                  }
+                                                } finally {
+                                                  if (dialogContext.mounted) {
+                                                    setDialogState(
+                                                      () => isPickingProof =
+                                                          false,
+                                                    );
+                                                  }
+                                                }
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    )
+                                  : Row(
+                                      children: [
+                                        ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          child: Image.memory(
+                                            attachedProof!.bytes,
+                                            width: 54,
+                                            height: 54,
+                                            fit: BoxFit.cover,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              const Text(
+                                                'Bukti Pembayaran Siap Dikirim',
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: Color(0xFF15803D),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                '${attachedProof!.fileName} • ${attachedProof!.formattedSize}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: Color(0xFF334155),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              const Text(
+                                                'Ketuk untuk ganti gambar',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: ResidentPalette
+                                                      .primaryBlue,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Hapus bukti',
+                                          onPressed: () {
                                             setDialogState(() {
-                                              attachedProof =
-                                                  'foto_bukti_kamera_${bill.month}.jpg';
-                                              validationError = null;
+                                              attachedProof = null;
                                             });
                                           },
-                                        ),
-                                        const SizedBox(width: 10),
-                                        _UploadSourceChip(
-                                          icon: Icons.photo_library_outlined,
-                                          label: 'Galeri',
-                                          onTap: () async {
-                                            final picked =
-                                                await _promptPaymentProofInput(
-                                              dialogContext,
-                                              defaultFileName:
-                                                  'bukti_transfer_${bill.month}.png',
-                                            );
-                                            if (picked != null &&
-                                                picked.trim().isNotEmpty) {
-                                              setDialogState(() {
-                                                attachedProof = picked.trim();
-                                                validationError = null;
-                                              });
-                                            }
-                                          },
+                                          icon: const Icon(
+                                            Icons.close_rounded,
+                                            size: 18,
+                                          ),
                                         ),
                                       ],
                                     ),
-                                  ],
-                                )
-                              : Row(
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFFDCFCE7),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.check_rounded,
-                                        color: Color(0xFF15803D),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Text(
-                                            'File Bukti Siap Dikirim',
-                                            style: TextStyle(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w800,
-                                              color: Color(0xFF15803D),
-                                            ),
-                                          ),
-                                          Text(
-                                            attachedProof!,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: Color(0xFF334155),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Hapus bukti',
-                                      onPressed: () {
-                                        setDialogState(() {
-                                          attachedProof = null;
-                                        });
-                                      },
-                                      icon: const Icon(
-                                        Icons.close_rounded,
-                                        size: 18,
-                                      ),
-                                    ),
-                                  ],
-                                ),
                         ),
                       ),
                     ),
@@ -483,45 +606,66 @@ Future<void> showResidentSubmitPaymentDialog(
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        onPressed: isSubmitting
-                            ? null
-                            : () async {
-                                final userNote = noteController.text.trim();
-                                if (attachedProof == null && userNote.isEmpty) {
-                                  setDialogState(() {
-                                    validationError =
-                                        'Unggah bukti bayar atau isi catatan pengirim terlebih dahulu.';
-                                  });
-                                  return;
-                                }
+                                onPressed: isSubmitting || isPickingProof
+                                    ? null
+                                    : () async {
+                                        final userNote =
+                                            noteController.text.trim();
+                                        if (attachedProof == null &&
+                                            userNote.isEmpty) {
+                                          setDialogState(() {
+                                            validationError =
+                                                'Unggah bukti bayar atau isi catatan pengirim terlebih dahulu.';
+                                          });
+                                          return;
+                                        }
 
-                                final transferDateStr =
-                                    DateFormatter.formatDate(
-                                  selectedTransferDate,
-                                );
-                                final composedNote = userNote.isEmpty
-                                    ? 'Transfer tanggal $transferDateStr'
-                                    : '$userNote • Tgl transfer: $transferDateStr';
+                                        final transferDateStr =
+                                            DateFormatter.formatDate(
+                                          selectedTransferDate,
+                                        );
+                                        final composedNote = userNote.isEmpty
+                                            ? 'Transfer tanggal $transferDateStr'
+                                            : '$userNote • Tgl transfer: $transferDateStr';
 
-                                final ok = await ref
-                                    .read(billsControllerProvider.notifier)
-                                    .submitBillPayment(
-                                      billId: bill.id,
-                                      paymentNote: composedNote,
-                                      proofUrl: attachedProof,
-                                    );
-                                if (ok && dialogContext.mounted) {
-                                  Navigator.of(dialogContext).pop();
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Bukti pembayaran berhasil dikirim dan menunggu verifikasi pemilik.',
-                                      ),
-                                      backgroundColor: AppColors.success,
-                                    ),
-                                  );
-                                }
-                              },
+                                        final ok = await ref
+                                            .read(
+                                              billsControllerProvider.notifier,
+                                            )
+                                            .submitBillPayment(
+                                              billId: bill.id,
+                                              paymentNote: composedNote,
+                                              proofUrl: attachedProof?.dataUri,
+                                            );
+                                        if (!dialogContext.mounted) return;
+                                        if (ok) {
+                                          Navigator.of(dialogContext).pop();
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Bukti pembayaran berhasil dikirim dan menunggu verifikasi pemilik.',
+                                              ),
+                                              backgroundColor:
+                                                  AppColors.success,
+                                            ),
+                                          );
+                                        } else {
+                                          final err = ref
+                                              .read(billsControllerProvider)
+                                              .error;
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                err?.toString() ??
+                                                    'Gagal mengirim bukti pembayaran.',
+                                              ),
+                                              backgroundColor: AppColors.danger,
+                                            ),
+                                          );
+                                        }
+                                      },
                         icon: isSubmitting
                             ? const SizedBox(
                                 width: 18,
@@ -595,55 +739,6 @@ class _UploadSourceChip extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<String?> _promptPaymentProofInput(
-  BuildContext context, {
-  String? initialValue,
-  String defaultFileName = 'bukti_transfer_kos.jpg',
-}) {
-  final controller =
-      TextEditingController(text: initialValue ?? defaultFileName);
-  return showDialog<String>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      title: const Text(
-        'Pilih Bukti Pembayaran',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Masukkan nama file tangkapan layar mutasi atau tautan bukti pembayaran (JPG/PNG/PDF):',
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: controller,
-            decoration: const InputDecoration(
-              hintText: 'Contoh: bukti_transfer_kos.jpg / link Google Drive',
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Batal'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: ResidentPalette.primaryBlue,
-          ),
-          onPressed: () => Navigator.of(ctx).pop(controller.text),
-          child: const Text('Gunakan Bukti Ini'),
-        ),
-      ],
-    ),
-  );
 }
 
 /// Layar "Tagihan Penghuni" sesuai desain referensi KosKu Resident.
@@ -733,6 +828,14 @@ class ResidentBillsScreen extends ConsumerWidget {
 
     final allBills = allBillsAsync.asData?.value ?? const [];
     final featuredBill = _pickFeaturedBill(allBills);
+    final currentMonthKey = DateFormatter.toYearMonthKey(DateTime.now());
+    final currentMonthBills =
+        allBills.where((b) => b.month == currentMonthKey).toList();
+    final monthBills = currentMonthBills.isNotEmpty
+        ? currentMonthBills
+        : (featuredBill != null
+            ? allBills.where((b) => b.month == featuredBill.month).toList()
+            : const <BillModel>[]);
     final unpaidFeatured =
         featuredBill?.status == BillStatuses.belumBayar ? featuredBill : null;
 
@@ -741,8 +844,8 @@ class ResidentBillsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         children: [
-          // 1. Banner Peringatan Jatuh Tempo (muncul saat ada tagihan belum bayar)
-          if (unpaidFeatured != null) ...[
+          // 1. Banner Peringatan Jatuh Tempo (hanya untuk tagihan sewa bulanan belum bayar)
+          if (unpaidFeatured != null && !unpaidFeatured.isAdditionalCharge) ...[
             _DueDateWarningBanner(
               diffDays: _daysUntilDue(unpaidFeatured.dueDate),
               shortDate: _formatShortDayMonth(unpaidFeatured.dueDate),
@@ -753,6 +856,7 @@ class ResidentBillsScreen extends ConsumerWidget {
           // 2. Kartu Utama Biru "Tagihan Bulan Ini"
           _HeroCurrentBillCard(
             bill: featuredBill,
+            monthBills: monthBills,
             room: room,
             roomNumberFallback: currentUser?.roomNumber,
             hasRoom: currentUser?.hasRoom ?? false,
@@ -768,22 +872,28 @@ class ResidentBillsScreen extends ConsumerWidget {
                 showResidentSubmitPaymentDialog(context, ref, featuredBill);
                 return;
               }
+              if (featuredBill != null) {
+                showResidentBillProofDialog(
+                  context,
+                  featuredBill,
+                  _formatInvoiceNumber(featuredBill),
+                );
+                return;
+              }
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    featuredBill == null
-                        ? 'Belum ada tagihan baru yang perlu dibayar.'
-                        : 'Tagihan ini berstatus ${BillStatuses.label(featuredBill.status)}.',
-                  ),
+                const SnackBar(
+                  content: Text('Belum ada tagihan baru yang perlu dibayar.'),
                 ),
               );
             },
           ),
           const SizedBox(height: 18),
 
-          // 3. Seksi "Pembayaran Kos" (BCA, BNI, & Scan QRIS Instan)
+          // 3. Seksi "Pembayaran Kos" (disinkronkan dari Pemilik Kos)
           _KosPaymentMethodsSection(
-            onShowFullScreenQr: () => _showFullScreenQrisDialog(context),
+            hasRoom: currentUser != null && currentUser.hasRoom,
+            settings: ref.watch(kosSettingsStreamProvider).asData?.value ??
+                KosSettingsModel.empty,
           ),
           const SizedBox(height: 22),
 
@@ -913,177 +1023,36 @@ class ResidentBillsScreen extends ConsumerWidget {
 
               return Column(
                 children: bills.map((bill) {
+                  final invoiceCode = _formatInvoiceNumber(bill);
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _ResidentInvoiceCard(
                       bill: bill,
-                      invoiceCode: _formatInvoiceNumber(bill),
+                      invoiceCode: invoiceCode,
                       shortDueDate: _formatShortFullDate(bill.dueDate),
                       shortPaidDate: _formatShortFullDate(
                         bill.paidAt ?? bill.dueDate,
                       ),
                       onPayTap: () =>
                           showResidentSubmitPaymentDialog(context, ref, bill),
+                      onCardTap: bill.status == BillStatuses.belumBayar
+                          ? () => showResidentSubmitPaymentDialog(
+                                context,
+                                ref,
+                                bill,
+                              )
+                          : () => showResidentBillProofDialog(
+                                context,
+                                bill,
+                                invoiceCode,
+                              ),
                     ),
                   );
                 }).toList(),
               );
             },
           ),
-          const SizedBox(height: 8),
-
-          // 6. Kartu Bantuan Admin di Bagian Bawah
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: ResidentPalette.softBlue,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.help_outline_rounded,
-                    color: ResidentPalette.primaryBlue,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Pertanyaan seputar tagihan?',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      SizedBox(height: 1),
-                      Text(
-                        'Hubungi Admin Pengelola Kos',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Material(
-                  color: const Color(0xFFDCE7FE),
-                  borderRadius: BorderRadius.circular(10),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => showResidentOwnerContactDialog(context),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 9,
-                      ),
-                      child: Text(
-                        'Chat Admin',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: ResidentPalette.darkBlue,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
-      ),
-    );
-  }
-
-  Future<void> _showFullScreenQrisDialog(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      barrierColor: Colors.black87,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'QRIS Kost Griya Harmoni',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: const Column(
-                  children: [
-                    Text(
-                      'QRIS • GPN',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    SizedBox(height: 10),
-                    Icon(
-                      Icons.qr_code_2_rounded,
-                      size: 200,
-                      color: Color(0xFF0F172A),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'NMID: ID1020039281928',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Pindai menggunakan aplikasi m-Banking atau e-Wallet Anda, lalu unggah tangkapan layar bukti bayar pada menu tagihan.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -1173,6 +1142,7 @@ class _DueDateWarningBanner extends StatelessWidget {
 class _HeroCurrentBillCard extends StatelessWidget {
   const _HeroCurrentBillCard({
     required this.bill,
+    required this.monthBills,
     required this.room,
     required this.roomNumberFallback,
     required this.hasRoom,
@@ -1181,6 +1151,7 @@ class _HeroCurrentBillCard extends StatelessWidget {
   });
 
   final BillModel? bill;
+  final List<BillModel> monthBills;
   final RoomModel? room;
   final String? roomNumberFallback;
   final bool hasRoom;
@@ -1195,7 +1166,20 @@ class _HeroCurrentBillCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activeBill = bill;
-    final amountValue = activeBill?.amount ?? room?.monthlyPrice ?? 0;
+    final unpaidMonthBills = monthBills
+        .where((b) => b.status == BillStatuses.belumBayar)
+        .toList();
+    final hasUnpaid = unpaidMonthBills.isNotEmpty;
+    final hasMultipleMonthBills = monthBills.length > 1;
+    final allUnpaidAreExtra =
+        hasUnpaid && unpaidMonthBills.every((b) => b.isAdditionalCharge);
+    final isSingleExtraBill =
+        allUnpaidAreExtra ||
+        (!hasMultipleMonthBills && (activeBill?.isAdditionalCharge ?? false));
+    final targetBillsForAmount = hasUnpaid ? unpaidMonthBills : monthBills;
+    final amountValue = targetBillsForAmount.isNotEmpty
+        ? targetBillsForAmount.fold<int>(0, (acc, b) => acc + b.amount)
+        : (activeBill?.amount ?? room?.monthlyPrice ?? 0);
     final roomNumber =
         activeBill?.roomNumber ?? room?.roomNumber ?? roomNumberFallback ?? '-';
 
@@ -1206,10 +1190,15 @@ class _HeroCurrentBillCard extends StatelessWidget {
     if (activeBill != null) {
       if (activeBill.status == BillStatuses.belumBayar) {
         rightBadgeFg = const Color(0xFFDC2626);
-        rightBadgeIcon = Icons.timer_outlined;
-        rightBadgeLabel = daysUntilDue < 0
-            ? 'Lewat ${-daysUntilDue} Hari'
-            : (daysUntilDue == 0 ? 'Hari Ini' : 'Sisa $daysUntilDue Hari');
+        if (isSingleExtraBill) {
+          rightBadgeIcon = Icons.receipt_long_outlined;
+          rightBadgeLabel = 'Belum Bayar';
+        } else {
+          rightBadgeIcon = Icons.timer_outlined;
+          rightBadgeLabel = daysUntilDue < 0
+              ? 'Lewat ${-daysUntilDue} Hari'
+              : (daysUntilDue == 0 ? 'Hari Ini' : 'Sisa $daysUntilDue Hari');
+        }
       } else if (activeBill.status == BillStatuses.menungguVerifikasi) {
         rightBadgeFg = AppColors.warning;
         rightBadgeIcon = Icons.hourglass_top_rounded;
@@ -1255,9 +1244,9 @@ class _HeroCurrentBillCard extends StatelessWidget {
                       : const Color(0xFFB91C1C),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
-                  'TAGIHAN BULAN INI',
-                  style: TextStyle(
+                child: Text(
+                  isSingleExtraBill ? 'TAGIHAN' : 'TAGIHAN BULAN INI',
+                  style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
@@ -1330,8 +1319,17 @@ class _HeroCurrentBillCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   hasRoom
-                      ? 'Kamar $roomNumber • Kost Griya Harmoni Sentosa'
-                      : 'Belum terhubung ke kamar • Kost Griya Harmoni',
+                      ? (hasUnpaid
+                          ? (unpaidMonthBills.length == 1 &&
+                                  unpaidMonthBills.first.isAdditionalCharge
+                              ? '${unpaidMonthBills.first.displayExtraTitle} • Kamar $roomNumber'
+                              : 'Kamar $roomNumber • ${unpaidMonthBills.length} tagihan belum dibayar')
+                          : (isSingleExtraBill
+                              ? '${activeBill!.displayExtraTitle} • Kamar $roomNumber'
+                              : (hasMultipleMonthBills
+                                  ? 'Kamar $roomNumber • ${room?.kosName ?? 'Kos Anda'} (${monthBills.length} tagihan)'
+                                  : 'Kamar $roomNumber • ${room?.kosName ?? 'Kos Anda'}')))
+                      : 'Belum terhubung ke kamar',
                   style: TextStyle(
                     fontSize: 12.5,
                     color: Colors.white.withValues(alpha: 0.88),
@@ -1385,15 +1383,31 @@ class _HeroCurrentBillCard extends StatelessWidget {
 }
 
 class _KosPaymentMethodsSection extends StatelessWidget {
-  const _KosPaymentMethodsSection({required this.onShowFullScreenQr});
+  const _KosPaymentMethodsSection({
+    required this.hasRoom,
+    required this.settings,
+  });
 
-  final VoidCallback onShowFullScreenQr;
+  final bool hasRoom;
+  final KosSettingsModel settings;
 
   void _copyAccount(BuildContext context, String label, String rawNumber) {
     Clipboard.setData(ClipboardData(text: rawNumber));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Nomor rekening $label ($rawNumber) disalin.')),
     );
+  }
+
+  String _shortBankBadge(String bankName) {
+    final upper = bankName.toUpperCase();
+    if (upper.contains('BCA')) return 'BCA';
+    if (upper.contains('BNI')) return 'BNI';
+    if (upper.contains('BRI')) return 'BRI';
+    if (upper.contains('MANDIRI')) return 'MDR';
+    if (upper.contains('BSI')) return 'BSI';
+    return bankName.length >= 3
+        ? bankName.substring(0, 3).toUpperCase()
+        : bankName.toUpperCase();
   }
 
   @override
@@ -1438,7 +1452,7 @@ class _KosPaymentMethodsSection extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Rekening resmi sewa & pembayaran QRIS',
+                      'Rekening resmi sewa dari pemilik kos',
                       style: TextStyle(
                         fontSize: 12,
                         color: Color(0xFF64748B),
@@ -1464,241 +1478,67 @@ class _KosPaymentMethodsSection extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Rekening BCA
-          _BankAccountCard(
-            badgeText: 'BCA',
-            badgeBg: const Color(0xFFDBEAFE),
-            badgeFg: ResidentPalette.primaryBlue,
-            bankName: 'Bank Central Asia (BCA)',
-            accountInfo: '8912-0941-8912 • a.n Hartono Wijaya',
-            onTap: () => _copyAccount(context, 'BCA', '891209418912'),
-          ),
-          const SizedBox(height: 10),
-
-          // Rekening BNI
-          _BankAccountCard(
-            badgeText: 'BNI',
-            badgeBg: const Color(0xFFEA580C),
-            badgeFg: Colors.white,
-            bankName: 'Bank Negara Indonesia (BNI)',
-            accountInfo: '4310-8821-4310 • a.n Hartono Wijaya',
-            onTap: () => _copyAccount(context, 'BNI', '431088214310'),
-          ),
-          const SizedBox(height: 12),
-
-          // Kartu Scan QRIS Instan
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: ResidentPalette.softBlue,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.qr_code_scanner_rounded,
-                        color: ResidentPalette.primaryBlue,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Scan QRIS Instan',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                          Text(
-                            'NMID: ID1020039281928 • Kos Griya Harmoni',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDCE7FE),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Text(
-                        'GPN /\nQRIS',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          color: ResidentPalette.primaryBlue,
-                          height: 1.15,
-                        ),
-                      ),
-                    ),
-                  ],
+          if (!hasRoom)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: const Text(
+                'Gabung ke kamar kos terlebih dahulu untuk melihat rekening pembayaran dari pemilik kos.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: Color(0xFF64748B),
+                  height: 1.4,
                 ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 170,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                          ),
-                          child: const Column(
-                            children: [
-                              Text(
-                                'QRIS',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF0F172A),
-                                ),
-                              ),
-                              SizedBox(height: 6),
-                              Icon(
-                                Icons.qr_code_2_rounded,
-                                size: 116,
-                                color: Color(0xFF0F172A),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Scan untuk Bayar',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'Dukungan Semua Kanal Pembayaran',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      const Text(
-                        'Mendukung BCA Mobile, Livin\', BRImo, GoPay, OVO, ShopeePay & DANA. Simpan bukti bayar lalu unggah untuk verifikasi.',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF64748B),
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor: ResidentPalette.softBlue,
-                                foregroundColor: ResidentPalette.primaryBlue,
-                                side: BorderSide.none,
-                                minimumSize: const Size(0, 40),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              onPressed: () {
-                                Clipboard.setData(
-                                  const ClipboardData(
-                                    text: 'ID1020039281928',
-                                  ),
-                                );
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'NMID QRIS (ID1020039281928) berhasil disalin.',
-                                    ),
-                                  ),
-                                );
-                              },
-                              icon: const Icon(
-                                Icons.download_rounded,
-                                size: 16,
-                              ),
-                              label: const Text(
-                                'Unduh QR',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: ResidentPalette.primaryBlue,
-                                foregroundColor: Colors.white,
-                                minimumSize: const Size(0, 40),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              onPressed: onShowFullScreenQr,
-                              icon: const Icon(
-                                Icons.fullscreen_rounded,
-                                size: 17,
-                              ),
-                              label: const Text(
-                                'Layar Penuh',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+              ),
+            )
+          else if (settings.bankAccounts.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: const Text(
+                'Pemilik kos belum menambahkan rekening pembayaran.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: Color(0xFF64748B),
+                  height: 1.4,
+                ),
+              ),
+            )
+          else
+            ...settings.bankAccounts.asMap().entries.map((entry) {
+              final index = entry.key;
+              final acc = entry.value;
+              final badge = _shortBankBadge(acc.bankName);
+              final isBni = badge == 'BNI';
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: index < settings.bankAccounts.length - 1 ? 10 : 0,
+                ),
+                child: _BankAccountCard(
+                  badgeText: badge,
+                  badgeBg:
+                      isBni ? const Color(0xFFEA580C) : const Color(0xFFDBEAFE),
+                  badgeFg: isBni ? Colors.white : ResidentPalette.primaryBlue,
+                  bankName: acc.bankName,
+                  accountInfo: '${acc.accountNumber} • ${acc.accountHolder}',
+                  onTap: () => _copyAccount(
+                    context,
+                    badge,
+                    acc.accountNumber.replaceAll(RegExp(r'[^0-9]'), ''),
                   ),
                 ),
-              ],
-            ),
-          ),
+              );
+            }),
         ],
       ),
     );
@@ -1846,6 +1686,7 @@ class _ResidentInvoiceCard extends StatelessWidget {
     required this.shortDueDate,
     required this.shortPaidDate,
     required this.onPayTap,
+    required this.onCardTap,
   });
 
   final BillModel bill;
@@ -1853,22 +1694,28 @@ class _ResidentInvoiceCard extends StatelessWidget {
   final String shortDueDate;
   final String shortPaidDate;
   final VoidCallback onPayTap;
+  final VoidCallback onCardTap;
 
   @override
   Widget build(BuildContext context) {
     final isPaid = bill.status == BillStatuses.lunas;
     final isWaiting = bill.status == BillStatuses.menungguVerifikasi;
+    final isExtra = bill.isAdditionalCharge;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        side: const BorderSide(color: Color(0xFFE2E8F0)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onCardTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
           // Header Invoice & Pill Status
           Row(
             children: [
@@ -1897,7 +1744,9 @@ class _ResidentInvoiceCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Periode ${DateFormatter.formatYearMonth(bill.month)}',
+                      isExtra
+                          ? bill.displayExtraTitle
+                          : 'Periode ${DateFormatter.formatYearMonth(bill.month)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1909,6 +1758,8 @@ class _ResidentInvoiceCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       invoiceCode,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 11.5,
                         color: Color(0xFF64748B),
@@ -1989,7 +1840,9 @@ class _ResidentInvoiceCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      isPaid ? 'TERVERIFIKASI' : 'JATUH TEMPO',
+                      isPaid
+                          ? 'TERVERIFIKASI'
+                          : (isExtra ? 'TANGGAL TAGIHAN' : 'JATUH TEMPO'),
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -2004,11 +1857,15 @@ class _ResidentInvoiceCard extends StatelessWidget {
                         Icon(
                           isPaid
                               ? Icons.done_all_rounded
-                              : Icons.event_outlined,
+                              : (isExtra
+                                  ? Icons.calendar_today_outlined
+                                  : Icons.event_outlined),
                           size: 14,
                           color: isPaid
                               ? const Color(0xFF0F766E)
-                              : const Color(0xFFDC2626),
+                              : (isExtra
+                                  ? const Color(0xFF475569)
+                                  : const Color(0xFFDC2626)),
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -2018,7 +1875,9 @@ class _ResidentInvoiceCard extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                             color: isPaid
                                 ? const Color(0xFF0F766E)
-                                : const Color(0xFFDC2626),
+                                : (isExtra
+                                    ? const Color(0xFF0F172A)
+                                    : const Color(0xFFDC2626)),
                           ),
                         ),
                       ],
@@ -2052,9 +1911,437 @@ class _ResidentInvoiceCard extends StatelessWidget {
                 ),
               ),
             ),
+          ] else ...[
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Icon(
+                  Icons.receipt_outlined,
+                  size: 14,
+                  color: isPaid
+                      ? const Color(0xFF0F766E)
+                      : ResidentPalette.primaryBlue,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  'Lihat bukti pembayaran',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isPaid
+                        ? const Color(0xFF0F766E)
+                        : ResidentPalette.primaryBlue,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 16,
+                  color: isPaid
+                      ? const Color(0xFF0F766E)
+                      : ResidentPalette.primaryBlue,
+                ),
+              ],
+            ),
           ],
         ],
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Dialog detail & bukti pembayaran yang sudah dikirim penghuni kepada pemilik.
+Future<void> showResidentBillProofDialog(
+  BuildContext context,
+  BillModel bill,
+  String invoiceCode,
+) {
+  final isPaid = bill.status == BillStatuses.lunas;
+  final isWaiting = bill.status == BillStatuses.menungguVerifikasi;
+  final isExtra = bill.isAdditionalCharge;
+  final proofBytes = ImageProofHelper.decodeDataUri(bill.proofUrl);
+  final hasNetworkProof = proofBytes == null &&
+      (bill.proofUrl?.startsWith('http://') == true ||
+          bill.proofUrl?.startsWith('https://') == true);
+
+  return showDialog<void>(
+    context: context,
+    barrierColor: Colors.black54,
+    builder: (dialogContext) {
+      final maxHeight = MediaQuery.of(dialogContext).size.height * 0.85;
+      return Dialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 430, maxHeight: maxHeight),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Header
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: isPaid
+                            ? const Color(0xFFCCFBF1)
+                            : const Color(0xFFDBEAFE),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Icon(
+                        isPaid
+                            ? Icons.verified_rounded
+                            : Icons.receipt_long_rounded,
+                        size: 20,
+                        color: isPaid
+                            ? const Color(0xFF0F766E)
+                            : ResidentPalette.primaryBlue,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Bukti Pembayaran',
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          Text(
+                            '$invoiceCode • Kamar ${bill.roomNumber}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      color: const Color(0xFF475569),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // Ringkasan tagihan
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF4F7FC),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              isExtra
+                                  ? bill.displayExtraTitle
+                                  : 'Periode ${DateFormatter.formatYearMonth(bill.month)}',
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isPaid
+                                  ? const Color(0xFF065F46)
+                                  : (isWaiting
+                                      ? AppColors.warningContainer
+                                      : const Color(0xFFFEE2E2)),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              isPaid
+                                  ? '✓ Lunas'
+                                  : '● ${BillStatuses.label(bill.status)}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: isPaid
+                                    ? Colors.white
+                                    : (isWaiting
+                                        ? AppColors.warning
+                                        : const Color(0xFFB91C1C)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 10),
+                        child: Divider(height: 1, color: Color(0xFFDCE4F2)),
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Nominal Pembayaran',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
+                          Text(
+                            CurrencyFormatter.formatRupiah(bill.amount),
+                            style: const TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w900,
+                              color: ResidentPalette.deepRoyalBlue,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            isPaid
+                                ? 'Tanggal Terverifikasi'
+                                : (isExtra
+                                    ? 'Tanggal Tagihan'
+                                    : 'Jatuh Tempo'),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
+                          Text(
+                            DateFormatter.formatDate(
+                              isPaid ? (bill.paidAt ?? bill.dueDate) : bill.dueDate,
+                            ),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                if (bill.paymentNote != null &&
+                    bill.paymentNote!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Catatan Pembayaran',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Text(
+                      bill.paymentNote!,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF334155),
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 14),
+                const Text(
+                  'Foto Bukti Transfer',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                if (proofBytes != null || hasNetworkProof)
+                  GestureDetector(
+                    onTap: () {
+                      showDialog<void>(
+                        context: dialogContext,
+                        barrierColor: Colors.black87,
+                        builder: (zoomCtx) => Dialog(
+                          backgroundColor: Colors.transparent,
+                          insetPadding: const EdgeInsets.all(12),
+                          child: Stack(
+                            alignment: Alignment.topRight,
+                            children: [
+                              InteractiveViewer(
+                                minScale: 0.8,
+                                maxScale: 4.0,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: proofBytes != null
+                                      ? Image.memory(
+                                          proofBytes,
+                                          fit: BoxFit.contain,
+                                        )
+                                      : Image.network(
+                                          bill.proofUrl!,
+                                          fit: BoxFit.contain,
+                                        ),
+                                ),
+                              ),
+                              IconButton(
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.black54,
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () => Navigator.of(zoomCtx).pop(),
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                    child: Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            width: double.infinity,
+                            constraints: const BoxConstraints(maxHeight: 260),
+                            color: const Color(0xFFF1F5F9),
+                            child: proofBytes != null
+                                ? Image.memory(proofBytes, fit: BoxFit.contain)
+                                : Image.network(
+                                    bill.proofUrl!,
+                                    fit: BoxFit.contain,
+                                  ),
+                          ),
+                        ),
+                        Positioned(
+                          right: 8,
+                          bottom: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.65),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.zoom_in_rounded,
+                                  color: Colors.white,
+                                  size: 14,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Ketuk untuk perbesar',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 18,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.image_not_supported_outlined,
+                          size: 20,
+                          color: Color(0xFF94A3B8),
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Tidak ada foto bukti transfer yang dilampirkan.',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 18),
+
+                SizedBox(
+                  height: 44,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: ResidentPalette.deepRoyalBlue,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text(
+                      'Tutup',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }

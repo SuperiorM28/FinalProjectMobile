@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:zxing2/qrcode.dart' as zxing;
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_statuses.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/date_formatter.dart';
+import '../../core/utils/image_proof_helper.dart';
 import '../../models/bill_model.dart';
 import '../../models/complaint_model.dart';
 import '../../models/room_model.dart';
 import '../../models/user_model.dart';
+import '../../providers/announcements_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/bills_provider.dart';
 import '../../providers/complaints_provider.dart';
@@ -19,7 +23,8 @@ class OwnerRoomsScreen extends ConsumerStatefulWidget {
   const OwnerRoomsScreen({
     super.key,
     this.owner,
-    this.kosName = 'Kost Griya Harmoni',
+    this.kosId,
+    this.kosName = 'Kos Saya',
     this.onNavigateTab,
     this.onEditProfile,
     this.onOpenKosSwitcher,
@@ -27,6 +32,7 @@ class OwnerRoomsScreen extends ConsumerStatefulWidget {
   });
 
   final UserModel? owner;
+  final String? kosId;
   final String kosName;
   final ValueChanged<int>? onNavigateTab;
   final VoidCallback? onEditProfile;
@@ -51,7 +57,10 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
   @override
   Widget build(BuildContext context) {
     final roomsAsync = ref.watch(roomsStreamProvider);
-    final rooms = roomsAsync.asData?.value ?? const <RoomModel>[];
+    final allRooms = roomsAsync.asData?.value ?? const <RoomModel>[];
+    final rooms = widget.kosId == null
+        ? allRooms
+        : allRooms.where((r) => r.kosId == widget.kosId).toList();
     final bills = ref.watch(ownerBillsStreamProvider).asData?.value ?? const <BillModel>[];
     final complaints =
         ref.watch(ownerComplaintsStreamProvider).asData?.value ?? const <ComplaintModel>[];
@@ -220,6 +229,7 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
                                       context,
                                       ref,
                                       existingRoom: item.rawRoom,
+                                      kosId: widget.kosId,
                                       kosName: widget.kosName,
                                     )
                                 : null,
@@ -244,6 +254,7 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
         onPressed: () => showOwnerAddOrEditRoomDialog(
           context,
           ref,
+          kosId: widget.kosId,
           kosName: widget.kosName,
         ),
         icon: const Icon(Icons.add_rounded, size: 20),
@@ -360,18 +371,19 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
                 size: 23,
                 color: Color(0xFF475569),
               ),
-              Positioned(
-                top: 2,
-                right: 2,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFDC2626),
-                    shape: BoxShape.circle,
+              if (ref.watch(ownerHasUnreadNotificationProvider))
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFDC2626),
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -733,8 +745,14 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
           status: r.status,
           monthlyPrice: r.monthlyPrice,
           tenantName: r.tenantName,
-          dueDateLabel: 'Jatuh tempo: 5 Nov 2024',
-          isPaid: pendingBill == null && r.isOccupied,
+          dueDateLabel: pendingBill != null
+              ? 'Jatuh tempo: ${DateFormatter.formatDate(pendingBill.dueDate)}'
+              : (roomBills.isNotEmpty
+                  ? 'Jatuh tempo: ${DateFormatter.formatDate(roomBills.first.dueDate)}'
+                  : 'Belum ada tagihan'),
+          isPaid: pendingBill == null &&
+              roomBills.isNotEmpty &&
+              roomBills.every((b) => b.status == BillStatuses.lunas),
           activeComplaintSummary: roomComplaints.isNotEmpty
               ? '${roomComplaints.length} Keluhan Aktif: ${roomComplaints.first.title}'
               : null,
@@ -747,56 +765,8 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
       }).toList();
     }
 
-    // Data contoh sesuai desain saat Firestore belum memiliki data kamar
-    return const [
-      _RoomCardDisplayModel(
-        roomNumber: '101',
-        floorShort: 'LT 1',
-        roomType: 'Deluxe',
-        facilities: 'AC, KM Dalam',
-        status: RoomStatuses.terisi,
-        monthlyPrice: 1800000,
-        tenantName: 'Dimas Aditya',
-        dueDateLabel: 'Jatuh tempo: 5 Nov 2024',
-        isPaid: true,
-        inviteCode: 'KOS-101-DLX',
-      ),
-      _RoomCardDisplayModel(
-        roomNumber: '102',
-        floorShort: 'LT 1',
-        roomType: 'Standard',
-        facilities: 'AC',
-        status: RoomStatuses.terisi,
-        monthlyPrice: 1500000,
-        tenantName: 'Rina Safitri',
-        dueDateLabel: 'Jatuh tempo: 12 Nov 2024',
-        isPaid: true,
-        activeComplaintSummary: '1 Keluhan Aktif: AC Rusak',
-        inviteCode: 'KOS-102-STD',
-      ),
-      _RoomCardDisplayModel(
-        roomNumber: '103',
-        floorShort: 'LT 1',
-        roomType: 'Deluxe',
-        facilities: 'AC, KM Dalam, Water Heater',
-        status: RoomStatuses.kosong,
-        monthlyPrice: 1850000,
-        inviteCode: 'KOS-103-DLX',
-      ),
-      _RoomCardDisplayModel(
-        roomNumber: '204',
-        floorShort: 'LT 2',
-        roomType: 'Standard',
-        facilities: 'AC, KM Luar',
-        status: RoomStatuses.terisi,
-        monthlyPrice: 1500000,
-        tenantName: 'Andi Pratama',
-        dueDateLabel: 'Bukti transfer diunggah 2j lalu',
-        isPaid: false,
-        isPendingVerification: true,
-        inviteCode: 'KOS-204-STD',
-      ),
-    ];
+    // Saat Firestore belum memiliki data kamar, tampilkan daftar kosong (bukan data dummy).
+    return const [];
   }
 
   void _showTransferProofDialog(
@@ -824,28 +794,44 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
                   minWidth: 280,
                 ),
                 child: (proofUrl != null && proofUrl.isNotEmpty)
-                    ? InteractiveViewer(
-                        minScale: 1,
-                        maxScale: 3.5,
-                        child: Image.network(
-                          proofUrl,
-                          fit: BoxFit.contain,
-                          loadingBuilder: (context, child, progress) {
-                            if (progress == null) return child;
-                            return Container(
-                              height: 260,
-                              color: Colors.white,
-                              child: const Center(
-                                child: CircularProgressIndicator(
-                                  color: Color(0xFF1D4ED8),
-                                ),
+                    ? Builder(
+                        builder: (_) {
+                          final proofBytes =
+                              ImageProofHelper.decodeDataUri(proofUrl);
+                          if (proofBytes != null) {
+                            return InteractiveViewer(
+                              minScale: 1,
+                              maxScale: 3.5,
+                              child: Image.memory(
+                                proofBytes,
+                                fit: BoxFit.contain,
                               ),
                             );
-                          },
-                          errorBuilder: (_, _, _) => _buildEmptyProofBox(
-                            'Gagal memuat foto bukti transfer.',
-                          ),
-                        ),
+                          }
+                          return InteractiveViewer(
+                            minScale: 1,
+                            maxScale: 3.5,
+                            child: Image.network(
+                              proofUrl,
+                              fit: BoxFit.contain,
+                              loadingBuilder: (context, child, progress) {
+                                if (progress == null) return child;
+                                return Container(
+                                  height: 260,
+                                  color: Colors.white,
+                                  child: const Center(
+                                    child: CircularProgressIndicator(
+                                      color: Color(0xFF1D4ED8),
+                                    ),
+                                  ),
+                                );
+                              },
+                              errorBuilder: (_, _, _) => _buildEmptyProofBox(
+                                'Gagal memuat foto bukti transfer.',
+                              ),
+                            ),
+                          );
+                        },
                       )
                     : _buildEmptyProofBox(
                         'Belum ada foto bukti transfer yang diunggah penghuni.',
@@ -1020,7 +1006,9 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
                   children: [
                     SizedBox.expand(
                       child: CustomPaint(
-                        painter: _RoomQrCodePainter(),
+                        painter: _RoomQrCodePainter(
+                          data: 'KOSKU:ROOM:${item.inviteCode}',
+                        ),
                       ),
                     ),
                     Container(
@@ -1725,7 +1713,8 @@ Future<void> showOwnerAddOrEditRoomDialog(
   BuildContext context,
   WidgetRef ref, {
   RoomModel? existingRoom,
-  String kosName = 'Kost Griya Harmoni',
+  String? kosId,
+  String kosName = 'Kos Saya',
 }) async {
   final formKey = GlobalKey<FormState>();
   final numberController = TextEditingController(
@@ -1741,7 +1730,6 @@ Future<void> showOwnerAddOrEditRoomDialog(
   );
 
   String selectedType = existingRoom?.roomType ?? 'Standard';
-  String selectedStatus = existingRoom?.status ?? RoomStatuses.kosong;
   bool isSaving = false;
 
   await showDialog<void>(
@@ -2077,40 +2065,6 @@ Future<void> showOwnerAddOrEditRoomDialog(
                       },
                     ),
 
-                    if (existingRoom != null && !existingRoom.isOccupied) ...[
-                      const SizedBox(height: 14),
-                      const Text(
-                        'Status Kamar',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF1E293B),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment<String>(
-                            value: RoomStatuses.kosong,
-                            label: Text('Kosong'),
-                          ),
-                          ButtonSegment<String>(
-                            value: RoomStatuses.perbaikan,
-                            label: Text('Perbaikan'),
-                          ),
-                        ],
-                        selected: <String>{
-                          selectedStatus == RoomStatuses.perbaikan
-                              ? RoomStatuses.perbaikan
-                              : RoomStatuses.kosong,
-                        },
-                        onSelectionChanged: (selection) {
-                          setDialogState(() {
-                            selectedStatus = selection.first;
-                          });
-                        },
-                      ),
-                    ],
                     const SizedBox(height: 20),
 
                     // Tombol Simpan & Tambah Kamar
@@ -2120,43 +2074,81 @@ Future<void> showOwnerAddOrEditRoomDialog(
                           : () async {
                               if (!formKey.currentState!.validate()) return;
                               setDialogState(() => isSaving = true);
-                              final price = CurrencyFormatter.parseDigits(
-                                priceController.text,
-                              )!;
-                              final controller =
-                                  ref.read(roomsControllerProvider.notifier);
+                              try {
+                                final price = CurrencyFormatter.parseDigits(
+                                  priceController.text,
+                                )!;
+                                final controller =
+                                    ref.read(roomsControllerProvider.notifier);
 
-                              bool ok;
-                              if (existingRoom == null) {
-                                ok = await controller.createRoom(
-                                  roomNumber: numberController.text,
-                                  roomType: selectedType,
-                                  floor: floorController.text,
-                                  monthlyPrice: price,
-                                  status: selectedStatus,
-                                );
-                              } else {
-                                final cleanedFloor =
-                                    floorController.text.trim();
-                                ok = await controller.updateRoom(
-                                  existingRoom.copyWith(
-                                    roomNumber: numberController.text.trim(),
+                                bool ok;
+                                if (existingRoom == null) {
+                                  ok = await controller.createRoom(
+                                    kosId: kosId,
+                                    kosName: kosName,
+                                    roomNumber: numberController.text,
                                     roomType: selectedType,
-                                    floor: cleanedFloor.isEmpty
-                                        ? null
-                                        : cleanedFloor,
+                                    floor: floorController.text,
                                     monthlyPrice: price,
-                                    status: existingRoom.isOccupied
-                                        ? RoomStatuses.terisi
-                                        : selectedStatus,
-                                  ),
-                                );
-                              }
+                                    status: RoomStatuses.kosong,
+                                  );
+                                } else {
+                                  final cleanedFloor =
+                                      floorController.text.trim();
+                                  ok = await controller.updateRoom(
+                                    existingRoom.copyWith(
+                                      roomNumber: numberController.text.trim(),
+                                      roomType: selectedType,
+                                      floor: cleanedFloor.isEmpty
+                                          ? null
+                                          : cleanedFloor,
+                                      monthlyPrice: price,
+                                      status: existingRoom.isOccupied
+                                          ? RoomStatuses.terisi
+                                          : RoomStatuses.kosong,
+                                    ),
+                                  );
+                                }
 
-                              if (!dialogContext.mounted) return;
-                              setDialogState(() => isSaving = false);
-                              if (ok) {
-                                Navigator.of(dialogContext).pop();
+                                if (!dialogContext.mounted) return;
+                                if (ok) {
+                                  Navigator.of(dialogContext).pop();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        existingRoom == null
+                                            ? 'Kamar ${numberController.text.trim()} berhasil ditambahkan!'
+                                            : 'Data kamar berhasil diperbarui!',
+                                      ),
+                                      backgroundColor: AppColors.success,
+                                    ),
+                                  );
+                                } else {
+                                  final error =
+                                      ref.read(roomsControllerProvider).error;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        error?.toString() ??
+                                            'Gagal menyimpan data kamar. Coba lagi.',
+                                      ),
+                                      backgroundColor: AppColors.danger,
+                                    ),
+                                  );
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Gagal menyimpan kamar: $e'),
+                                      backgroundColor: AppColors.danger,
+                                    ),
+                                  );
+                                }
+                              } finally {
+                                if (dialogContext.mounted) {
+                                  setDialogState(() => isSaving = false);
+                                }
                               }
                             },
                       icon: isSaving
@@ -2237,42 +2229,44 @@ class _RoomPriceFormatter extends TextInputFormatter {
 }
 
 class _RoomQrCodePainter extends CustomPainter {
+  _RoomQrCodePainter({required this.data})
+      : _qr = zxing.Encoder.encode(
+          data,
+          zxing.ErrorCorrectionLevel.h,
+        );
+
+  final String data;
+  final zxing.QRCode _qr;
+
   @override
   void paint(Canvas canvas, Size size) {
+    final matrix = _qr.matrix;
+    if (matrix == null) return;
+
     final paint = Paint()
-      ..color = const Color(0xFF1E293B)
+      ..color = const Color(0xFF0F172A)
       ..style = PaintingStyle.fill;
 
-    void drawFinder(double x, double y, double s) {
-      canvas.drawRect(Rect.fromLTWH(x, y, s, s), paint);
-      canvas.drawRect(
-        Rect.fromLTWH(x + s * 0.15, y + s * 0.15, s * 0.7, s * 0.7),
-        Paint()..color = Colors.white,
-      );
-      canvas.drawRect(
-        Rect.fromLTWH(x + s * 0.3, y + s * 0.3, s * 0.4, s * 0.4),
-        paint,
-      );
-    }
+    final cols = matrix.width;
+    final rows = matrix.height;
+    if (cols <= 0 || rows <= 0) return;
 
-    final cornerSize = size.width * 0.28;
-    drawFinder(0, 0, cornerSize);
-    drawFinder(size.width - cornerSize, 0, cornerSize);
-    drawFinder(0, size.height - cornerSize, cornerSize);
+    // Quiet zone 1 modul di sekeliling QR agar mudah terbaca kamera/galeri
+    const quietZone = 1;
+    final totalCols = cols + quietZone * 2;
+    final totalRows = rows + quietZone * 2;
+    final cellW = size.width / totalCols;
+    final cellH = size.height / totalRows;
 
-    final step = size.width / 12;
-    for (int r = 0; r < 12; r++) {
-      for (int c = 0; c < 12; c++) {
-        final inTopLeft = r < 4 && c < 4;
-        final inTopRight = r < 4 && c > 7;
-        final inBottomLeft = r > 7 && c < 4;
-        if (inTopLeft || inTopRight || inBottomLeft) continue;
-
-        if ((r * 7 + c * 13 + (r * c)) % 3 == 0) {
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(c * step + 2, r * step + 2, step - 3, step - 3),
-              const Radius.circular(2),
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < cols; x++) {
+        if (matrix.get(x, y) == 1) {
+          canvas.drawRect(
+            Rect.fromLTWH(
+              (x + quietZone) * cellW,
+              (y + quietZone) * cellH,
+              cellW + 0.35,
+              cellH + 0.35,
             ),
             paint,
           );
@@ -2282,5 +2276,6 @@ class _RoomQrCodePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _RoomQrCodePainter oldDelegate) =>
+      oldDelegate.data != data;
 }

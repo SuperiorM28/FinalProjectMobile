@@ -1,15 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_statuses.dart';
-import '../../core/constants/firestore_collections.dart';
-import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 
 /// Layar pendaftaran akun baru "Daftar Akun KosKu." sesuai desain referensi.
@@ -40,8 +34,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   late String _selectedRole;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  bool _agreedToTerms = true;
-  bool _isGoogleLoading = false;
 
   @override
   void initState() {
@@ -72,18 +64,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (!_agreedToTerms) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Harap centang persetujuan Syarat & Ketentuan serta Kebijakan Privasi.',
-          ),
-          backgroundColor: AppColors.danger,
-        ),
-      );
-      return;
-    }
-
     final formattedPhone = _normalizePhone(_phoneController.text);
 
     final success = await ref.read(authControllerProvider.notifier).register(
@@ -110,93 +90,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       SnackBar(
         content: Text(error?.toString() ?? 'Pendaftaran akun gagal.'),
         backgroundColor: AppColors.danger,
-      ),
-    );
-  }
-
-  Future<void> _handleGoogleRegister() async {
-    if (!kIsWeb) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Untuk rilis MVP Android, silakan mendaftar menggunakan formulir Email & Kata Sandi di atas.',
-          ),
-        ),
-      );
-      return;
-    }
-
-    setState(() => _isGoogleLoading = true);
-    try {
-      final credential =
-          await FirebaseAuth.instance.signInWithPopup(GoogleAuthProvider());
-      final user = credential.user;
-      if (user != null) {
-        final userRef = FirebaseFirestore.instance
-            .collection(FirestoreCollections.users)
-            .doc(user.uid);
-        final doc = await userRef.get();
-        if (!doc.exists) {
-          final newProfile = UserModel(
-            uid: user.uid,
-            name: user.displayName?.trim().isNotEmpty == true
-                ? user.displayName!.trim()
-                : 'Pengguna KosKu',
-            email: user.email ?? '',
-            phone: user.phoneNumber,
-            role: _selectedRole,
-          );
-          await userRef.set(newProfile.toMap());
-        }
-        if (mounted) {
-          Navigator.of(context).popUntil((route) => route.isFirst);
-        }
-      }
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      final message = e.code == 'operation-not-allowed'
-          ? 'Provider Google belum diaktifkan di Firebase Console. Gunakan Email & Kata Sandi.'
-          : (e.code == 'popup-closed-by-user'
-              ? 'Pendaftaran Google dibatalkan.'
-              : 'Gagal mendaftar dengan Google (${e.code}).');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isGoogleLoading = false);
-      }
-    }
-  }
-
-  void _showTermsDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Syarat & Kebijakan Privasi KosKu.',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-        ),
-        content: const SingleChildScrollView(
-          child: Text(
-            '1. Data nama, alamat email, dan nomor telepon disimpan secara aman menggunakan layanan Firebase Authentication dan Cloud Firestore.\n\n'
-            '2. Akun Pemilik Kos bertanggung jawab atas keakuratan informasi unit kamar, tagihan bulanan, serta verifikasi pembayaran.\n\n'
-            '3. Akun Penghuni wajib menggunakan kode undangan resmi dari pemilik kos dan mengunggah informasi pembayaran yang valid.',
-            style: TextStyle(
-              fontSize: 13,
-              color: Color(0xFF475569),
-              height: 1.45,
-            ),
-          ),
-        ),
-        actions: [
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _royalBlue),
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Mengerti'),
-          ),
-        ],
       ),
     );
   }
@@ -239,7 +132,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
-    final isLoading = authState.isLoading || _isGoogleLoading;
+    final isLoading = authState.isLoading;
     final isOwnerSelected = _selectedRole == UserRoles.pemilik;
 
     return Scaffold(
@@ -590,8 +483,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         if (value == null || value.isEmpty) {
                           return 'Kata sandi wajib diisi.';
                         }
-                        if (value.length < 6) {
-                          return 'Kata sandi minimal 6 karakter.';
+                        if (value.length < 8) {
+                          return 'Kata sandi minimal 8 karakter.';
                         }
                         return null;
                       },
@@ -647,64 +540,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 14),
-
-                    // 10. Checkbox Syarat & Ketentuan
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: Checkbox(
-                            value: _agreedToTerms,
-                            activeColor: _royalBlue,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            onChanged: (val) {
-                              setState(() => _agreedToTerms = val ?? false);
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF475569),
-                                height: 1.4,
-                              ),
-                              children: [
-                                const TextSpan(text: 'Saya menyetujui '),
-                                TextSpan(
-                                  text: 'Syarat & Ketentuan',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: _royalBlue,
-                                  ),
-                                  recognizer: TapGestureRecognizer()
-                                    ..onTap = _showTermsDialog,
-                                ),
-                                const TextSpan(text: ' serta '),
-                                TextSpan(
-                                  text: 'Kebijakan Privasi',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: _royalBlue,
-                                  ),
-                                  recognizer: TapGestureRecognizer()
-                                    ..onTap = _showTermsDialog,
-                                ),
-                                const TextSpan(text: ' KosKu.'),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 20),
 
                     // 11. Tombol Utama "Daftar Sekarang ->"
                     SizedBox(
@@ -720,7 +556,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           shadowColor: _royalBlue.withValues(alpha: 0.35),
                         ),
                         onPressed: isLoading ? null : _handleRegister,
-                        child: isLoading && !_isGoogleLoading
+                        child: isLoading
                             ? const SizedBox(
                                 width: 22,
                                 height: 22,
@@ -741,65 +577,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                   ),
                                   SizedBox(width: 8),
                                   Icon(Icons.arrow_forward_rounded, size: 19),
-                                ],
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // 12. Pembatas ATAU DAFTAR DENGAN + Tombol Google
-                    const Row(
-                      children: [
-                        Expanded(child: Divider(color: Color(0xFFE2E8F0))),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 10),
-                          child: Text(
-                            'ATAU DAFTAR DENGAN',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ),
-                        Expanded(child: Divider(color: Color(0xFFE2E8F0))),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      height: 48,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF0F172A),
-                          side: const BorderSide(color: Color(0xFFE8EEF5)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: isLoading ? null : _handleGoogleRegister,
-                        child: _isGoogleLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                ),
-                              )
-                            : const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  _GoogleRegisterMark(),
-                                  SizedBox(width: 10),
-                                  Text(
-                                    'Daftar dengan Akun Google',
-                                    style: TextStyle(
-                                      fontSize: 13.8,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0F172A),
-                                    ),
-                                  ),
                                 ],
                               ),
                       ),
@@ -876,6 +653,10 @@ class _RegisterRoleButton extends StatelessWidget {
       shadowColor: activeBlue.withValues(alpha: 0.3),
       child: InkWell(
         borderRadius: BorderRadius.circular(13),
+        hoverColor: Colors.transparent,
+        focusColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        splashColor: Colors.transparent,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
@@ -929,62 +710,4 @@ class _IndonesiaFlagBadge extends StatelessWidget {
       ),
     );
   }
-}
-
-class _GoogleRegisterMark extends StatelessWidget {
-  const _GoogleRegisterMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(18, 18),
-      painter: _GoogleRegisterLogoPainter(),
-    );
-  }
-}
-
-class _GoogleRegisterLogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final strokeWidth = size.width * 0.21;
-    final rect = Rect.fromLTWH(
-      strokeWidth / 2,
-      strokeWidth / 2,
-      size.width - strokeWidth,
-      size.height - strokeWidth,
-    );
-
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.butt;
-
-    paint.color = const Color(0xFFEA4335);
-    canvas.drawArc(rect, -2.35, 1.65, false, paint);
-
-    paint.color = const Color(0xFFFBBC05);
-    canvas.drawArc(rect, 2.35, 1.58, false, paint);
-
-    paint.color = const Color(0xFF34A853);
-    canvas.drawArc(rect, 0.75, 1.62, false, paint);
-
-    paint.color = const Color(0xFF4285F4);
-    canvas.drawArc(rect, -0.15, 0.92, false, paint);
-
-    final barPaint = Paint()
-      ..color = const Color(0xFF4285F4)
-      ..style = PaintingStyle.fill;
-    canvas.drawRect(
-      Rect.fromLTWH(
-        size.width * 0.5,
-        size.height * 0.41,
-        size.width * 0.46,
-        strokeWidth * 0.92,
-      ),
-      barPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
