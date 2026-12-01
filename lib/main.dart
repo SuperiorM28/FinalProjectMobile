@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/auth_gate.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
+import 'services/notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +21,10 @@ Future<void> main() async {
           'Jalankan perintah `flutterfire configure` untuk menghubungkan KosKu ke proyek Firebase tim Anda.';
     } else {
       await Firebase.initializeApp(options: options);
+      FirebaseMessaging.onBackgroundMessage(
+        firebaseMessagingBackgroundHandler,
+      );
+      await NotificationService.instance.initialize();
     }
   } catch (error) {
     firebaseBootstrapError =
