@@ -25,19 +25,6 @@ final residentBillsStreamProvider = StreamProvider<List<BillModel>>((ref) {
   return ref.watch(firestoreServiceProvider).watchTenantBills(user.uid);
 });
 
-/// State filter status tagihan khusus layar Pemilik.
-class OwnerBillStatusFilterNotifier extends Notifier<String?> {
-  @override
-  String? build() => null;
-
-  void setFilter(String? status) => state = status;
-}
-
-final ownerBillStatusFilterProvider =
-    NotifierProvider<OwnerBillStatusFilterNotifier, String?>(
-  OwnerBillStatusFilterNotifier.new,
-);
-
 /// State filter status tagihan khusus layar Penghuni.
 class ResidentBillStatusFilterNotifier extends Notifier<String?> {
   @override
@@ -50,16 +37,6 @@ final residentBillStatusFilterProvider =
     NotifierProvider<ResidentBillStatusFilterNotifier, String?>(
   ResidentBillStatusFilterNotifier.new,
 );
-
-/// Daftar tagihan terfilter untuk layar Pemilik.
-final filteredOwnerBillsProvider = Provider<AsyncValue<List<BillModel>>>((ref) {
-  final selectedStatus = ref.watch(ownerBillStatusFilterProvider);
-  final billsAsync = ref.watch(ownerBillsStreamProvider);
-  return billsAsync.whenData((bills) {
-    if (selectedStatus == null) return bills;
-    return bills.where((bill) => bill.status == selectedStatus).toList();
-  });
-});
 
 /// Daftar tagihan terfilter untuk layar Penghuni.
 final filteredResidentBillsProvider =

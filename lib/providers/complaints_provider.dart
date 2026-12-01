@@ -27,19 +27,6 @@ final residentComplaintsStreamProvider =
   return ref.watch(firestoreServiceProvider).watchTenantComplaints(user.uid);
 });
 
-/// State filter status keluhan khusus layar Pemilik.
-class OwnerComplaintStatusFilterNotifier extends Notifier<String?> {
-  @override
-  String? build() => null;
-
-  void setFilter(String? status) => state = status;
-}
-
-final ownerComplaintStatusFilterProvider =
-    NotifierProvider<OwnerComplaintStatusFilterNotifier, String?>(
-  OwnerComplaintStatusFilterNotifier.new,
-);
-
 /// State filter status keluhan khusus layar Penghuni.
 class ResidentComplaintStatusFilterNotifier extends Notifier<String?> {
   @override
@@ -52,28 +39,6 @@ final residentComplaintStatusFilterProvider =
     NotifierProvider<ResidentComplaintStatusFilterNotifier, String?>(
   ResidentComplaintStatusFilterNotifier.new,
 );
-
-/// Daftar keluhan terfilter untuk layar Pemilik.
-final filteredOwnerComplaintsProvider =
-    Provider<AsyncValue<List<ComplaintModel>>>((ref) {
-  final selectedStatus = ref.watch(ownerComplaintStatusFilterProvider);
-  final complaintsAsync = ref.watch(ownerComplaintsStreamProvider);
-  return complaintsAsync.whenData((items) {
-    if (selectedStatus == null) return items;
-    return items.where((item) => item.status == selectedStatus).toList();
-  });
-});
-
-/// Daftar keluhan terfilter untuk layar Penghuni.
-final filteredResidentComplaintsProvider =
-    Provider<AsyncValue<List<ComplaintModel>>>((ref) {
-  final selectedStatus = ref.watch(residentComplaintStatusFilterProvider);
-  final complaintsAsync = ref.watch(residentComplaintsStreamProvider);
-  return complaintsAsync.whenData((items) {
-    if (selectedStatus == null) return items;
-    return items.where((item) => item.status == selectedStatus).toList();
-  });
-});
 
 /// Jumlah keluhan aktif (`menunggu` / `diproses`) untuk badge navigasi Pemilik.
 final ownerActiveComplaintsBadgeProvider = Provider<int>((ref) {

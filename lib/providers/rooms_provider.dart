@@ -22,29 +22,6 @@ final residentRoomProvider = StreamProvider<RoomModel?>((ref) {
   return ref.watch(firestoreServiceProvider).watchRoomById(roomId);
 });
 
-/// State filter status kamar pada layar Pemilik (`null` = Semua, `'kosong'`, `'terisi'`, `'perbaikan'`).
-class OwnerRoomStatusFilterNotifier extends Notifier<String?> {
-  @override
-  String? build() => null;
-
-  void setFilter(String? status) => state = status;
-}
-
-final ownerRoomStatusFilterProvider =
-    NotifierProvider<OwnerRoomStatusFilterNotifier, String?>(
-  OwnerRoomStatusFilterNotifier.new,
-);
-
-/// Daftar kamar yang sudah difilter berdasarkan status untuk layar Pemilik.
-final filteredOwnerRoomsProvider = Provider<AsyncValue<List<RoomModel>>>((ref) {
-  final selectedStatus = ref.watch(ownerRoomStatusFilterProvider);
-  final roomsAsync = ref.watch(roomsStreamProvider);
-  return roomsAsync.whenData((rooms) {
-    if (selectedStatus == null) return rooms;
-    return rooms.where((room) => room.status == selectedStatus).toList();
-  });
-});
-
 /// Controller Riverpod untuk pengelolaan kamar (Pemilik) & onboarding kamar via kode undangan (Penghuni).
 class RoomsController extends AsyncNotifier<void> {
   @override
