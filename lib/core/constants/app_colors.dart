@@ -5,11 +5,7 @@ import 'app_statuses.dart';
 abstract final class AppColors {
 
   static const Color primary = Color(0xFF0F766E);
-  static const Color primaryLight = Color(0xFFCCFBF1);
-  static const Color primaryDark = Color(0xFF115E59);
-
   static const Color secondary = Color(0xFF334155);
-  static const Color accent = Color(0xFF0284C7);
 
   static const Color background = Color(0xFFF8FAFC);
   static const Color surface = Color(0xFFFFFFFF);
@@ -18,7 +14,6 @@ abstract final class AppColors {
 
   static const Color textPrimary = Color(0xFF0F172A);
   static const Color textSecondary = Color(0xFF475569);
-  static const Color textMuted = Color(0xFF94A3B8);
 
   static const Color success = Color(0xFF15803D);
   static const Color successContainer = Color(0xFFDCFCE7);
@@ -27,65 +22,12 @@ abstract final class AppColors {
   static const Color warningContainer = Color(0xFFFEF3C7);
 
   static const Color danger = Color(0xFFB91C1C);
-  static const Color dangerContainer = Color(0xFFFEE2E2);
 
   static const Color info = Color(0xFF0369A1);
   static const Color infoContainer = Color(0xFFE0F2FE);
 
   static const Color neutral = Color(0xFF475569);
   static const Color neutralContainer = Color(0xFFF1F5F9);
-
-  static Color roomStatusColor(String status) {
-    switch (status) {
-      case RoomStatuses.kosong:
-        return info;
-      case RoomStatuses.terisi:
-        return success;
-      case RoomStatuses.perbaikan:
-        return warning;
-      default:
-        return neutral;
-    }
-  }
-
-  static Color roomStatusBackground(String status) {
-    switch (status) {
-      case RoomStatuses.kosong:
-        return infoContainer;
-      case RoomStatuses.terisi:
-        return successContainer;
-      case RoomStatuses.perbaikan:
-        return warningContainer;
-      default:
-        return neutralContainer;
-    }
-  }
-
-  static Color billStatusColor(String status) {
-    switch (status) {
-      case BillStatuses.belumBayar:
-        return danger;
-      case BillStatuses.menungguVerifikasi:
-        return warning;
-      case BillStatuses.lunas:
-        return success;
-      default:
-        return neutral;
-    }
-  }
-
-  static Color billStatusBackground(String status) {
-    switch (status) {
-      case BillStatuses.belumBayar:
-        return dangerContainer;
-      case BillStatuses.menungguVerifikasi:
-        return warningContainer;
-      case BillStatuses.lunas:
-        return successContainer;
-      default:
-        return neutralContainer;
-    }
-  }
 
   static Color complaintStatusColor(String status) {
     switch (status) {
@@ -110,21 +52,6 @@ abstract final class AppColors {
         return successContainer;
       default:
         return neutralContainer;
-    }
-  }
-
-  static Color urgencyColor(String urgency) {
-    switch (urgency) {
-      case ComplaintUrgencies.rendah:
-        return neutral;
-      case ComplaintUrgencies.sedang:
-        return info;
-      case ComplaintUrgencies.tinggi:
-        return warning;
-      case ComplaintUrgencies.darurat:
-        return danger;
-      default:
-        return neutral;
     }
   }
 }

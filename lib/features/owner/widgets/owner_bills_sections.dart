@@ -45,7 +45,13 @@ extension _OwnerBillsSections on _OwnerBillsScreenState {
           final roomNumber = firstBill.roomNumber;
           final tenantName = firstBill.tenantName ?? 'Penghuni';
           final amount = firstBill.amount;
-          final period = firstBill.month;
+          final billTitle = firstBill.displayBillTitle;
+          final proofBytes = ImageProofHelper.decodeDataUri(
+            firstBill.proofUrl,
+          );
+          final hasProofImage = proofBytes != null ||
+              (firstBill.proofUrl != null &&
+                  firstBill.proofUrl!.trim().isNotEmpty);
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Container(
@@ -141,59 +147,29 @@ extension _OwnerBillsSections on _OwnerBillsScreenState {
                   color: const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Column(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Sewa $period',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF475569),
-                          ),
+                    Expanded(
+                      child: Text(
+                        billTitle,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF334155),
                         ),
-                        Text(
-                          CurrencyFormatter.formatRupiah(amount),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1D4ED8),
-                          ),
-                        ),
-                      ],
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    const SizedBox(height: 5),
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.account_balance_rounded,
-                              size: 13,
-                              color: Color(0xFF2563EB),
-                            ),
-                            SizedBox(width: 5),
-                            Text(
-                              'BCA Virtual Account',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          'Hari ini, 09:42 WIB',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Color(0xFF94A3B8),
-                          ),
-                        ),
-                      ],
+                    const SizedBox(width: 8),
+                    Text(
+                      CurrencyFormatter.formatRupiah(amount),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1D4ED8),
+                      ),
                     ),
                   ],
                 ),
@@ -201,51 +177,78 @@ extension _OwnerBillsSections on _OwnerBillsScreenState {
               const SizedBox(height: 10),
 
               InkWell(
-                onTap: () => _showReceiptImageViewer(
-                  context,
-                  proofUrl: firstBill.proofUrl,
-                ),
+                onTap: hasProofImage
+                    ? () => _showReceiptImageViewer(
+                          context,
+                          proofUrl: firstBill.proofUrl,
+                        )
+                    : null,
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5FD),
+                    color: hasProofImage
+                        ? const Color(0xFFF1F5FD)
+                        : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFDBEAFE)),
+                    border: Border.all(
+                      color: hasProofImage
+                          ? const Color(0xFFDBEAFE)
+                          : const Color(0xFFE2E8F0),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Builder(
-                          builder: (_) {
-                            final proofBytes = ImageProofHelper.decodeDataUri(
-                              firstBill.proofUrl,
-                            );
-                            if (proofBytes != null) {
-                              return Image.memory(
-                                proofBytes,
-                                width: 46,
-                                height: 46,
-                                fit: BoxFit.cover,
-                              );
-                            }
-                            return Image.asset(
-                              'assets/images/bukti_tf_sample.jpg',
-                              width: 46,
-                              height: 46,
-                              fit: BoxFit.cover,
-                            );
-                          },
+                      if (hasProofImage)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: proofBytes != null
+                              ? Image.memory(
+                                  proofBytes,
+                                  width: 46,
+                                  height: 46,
+                                  fit: BoxFit.cover,
+                                )
+                              : Image.network(
+                                  firstBill.proofUrl!,
+                                  width: 46,
+                                  height: 46,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Container(
+                                    width: 46,
+                                    height: 46,
+                                    color: const Color(0xFFE2E8F0),
+                                    child: const Icon(
+                                      Icons.broken_image_outlined,
+                                      size: 20,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ),
+                        )
+                      else
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE2E8F0),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            Icons.receipt_long_outlined,
+                            size: 22,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
-                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'struk_bca_${roomNumber}_${tenantName.split(' ').first.toLowerCase()}.jpg',
+                              hasProofImage
+                                  ? 'Bukti Pembayaran'
+                                  : 'Tanpa Bukti Foto',
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
@@ -257,34 +260,38 @@ extension _OwnerBillsSections on _OwnerBillsScreenState {
                             const SizedBox(height: 2),
                             Text(
                               firstBill.paymentNote ??
-                                  'Bukti transfer dari penghuni',
+                                  (hasProofImage
+                                      ? 'Bukti transfer dari penghuni'
+                                      : 'Penghuni mengirim konfirmasi tanpa foto'),
                               style: const TextStyle(
                                 fontSize: 10,
                                 color: Color(0xFF64748B),
                               ),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 2),
-                            const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Lihat Struk Penuh',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
+                            if (hasProofImage) ...[
+                              const SizedBox(height: 2),
+                              const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Lihat Struk Penuh',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF2563EB),
+                                    ),
+                                  ),
+                                  SizedBox(width: 3),
+                                  Icon(
+                                    Icons.open_in_new_rounded,
+                                    size: 12,
                                     color: Color(0xFF2563EB),
                                   ),
-                                ),
-                                SizedBox(width: 3),
-                                Icon(
-                                  Icons.open_in_new_rounded,
-                                  size: 12,
-                                  color: Color(0xFF2563EB),
-                                ),
-                              ],
-                            ),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       ),

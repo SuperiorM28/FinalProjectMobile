@@ -57,7 +57,7 @@ class NotificationService {
     _initialized = true;
 
     try {
-      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const androidInit = AndroidInitializationSettings('@drawable/ic_stat_kosku');
       const darwinInit = DarwinInitializationSettings();
       const initSettings = InitializationSettings(
         android: androidInit,
@@ -121,7 +121,7 @@ class NotificationService {
         channelId,
         channelName,
         channelDescription: channelDescription,
-        icon: '@mipmap/ic_launcher',
+        icon: '@drawable/ic_stat_kosku',
         largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
         color: Color(0xFF1D4ED8),
         importance: Importance.max,

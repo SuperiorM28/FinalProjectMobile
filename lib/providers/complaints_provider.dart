@@ -37,12 +37,6 @@ final residentComplaintStatusFilterProvider =
   ResidentComplaintStatusFilterNotifier.new,
 );
 
-final ownerActiveComplaintsBadgeProvider = Provider<int>((ref) {
-  final items =
-      ref.watch(ownerComplaintsStreamProvider).asData?.value ?? const [];
-  return items.where((c) => c.status != ComplaintStatuses.selesai).length;
-});
-
 final residentActiveComplaintsBadgeProvider = Provider<int>((ref) {
   final items =
       ref.watch(residentComplaintsStreamProvider).asData?.value ?? const [];

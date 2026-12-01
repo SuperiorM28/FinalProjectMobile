@@ -133,6 +133,18 @@ class _ResidentHomeScreenState extends ConsumerState<ResidentHomeScreen> {
                 title: 'Notifikasi',
                 emptyMessage: 'Belum ada notifikasi pengingat tagihan.',
                 headerIcon: Icons.notifications_active_outlined,
+                onDeleteItem: (item) async {
+                  await ref
+                      .read(announcementsControllerProvider.notifier)
+                      .deleteAnnouncement(item.id);
+                },
+                onDeleteAll: (items) async {
+                  final notifier =
+                      ref.read(announcementsControllerProvider.notifier);
+                  for (final item in items) {
+                    await notifier.deleteAnnouncement(item.id);
+                  }
+                },
               );
             },
             icon: Badge(
