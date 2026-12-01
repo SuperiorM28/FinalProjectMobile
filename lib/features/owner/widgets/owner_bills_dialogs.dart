@@ -113,7 +113,7 @@ extension _OwnerBillsDialogs on _OwnerBillsScreenState {
                             controller: scrollController,
                             padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
                             children: [
-                              // Daftar Metode Pembayaran Saat Ini
+
                               const Text(
                                 'Rekening & E-Wallet Terdaftar',
                                 style: TextStyle(
@@ -216,7 +216,6 @@ extension _OwnerBillsDialogs on _OwnerBillsScreenState {
                               }),
                               const SizedBox(height: 14),
 
-                              // Formulir Tambah Pembayaran Baru
                               Container(
                                 padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(

@@ -1,6 +1,5 @@
 part of '../resident_info_dialog.dart';
 
-/// Top sheet daftar Pengumuman Kos atau Notifikasi Penghuni (meluncur dari atas).
 Future<void> showResidentAnnouncementsSheet(
   BuildContext context,
   List<AnnouncementModel> announcements, {
@@ -163,7 +162,7 @@ Future<void> showResidentAnnouncementsSheet(
                             },
                           ),
                   ),
-                  // Handle bar di bawah karena sheet turun dari atas
+
                   Padding(
                     padding: const EdgeInsets.only(top: 4, bottom: 10),
                     child: Center(
@@ -199,4 +198,3 @@ Future<void> showResidentAnnouncementsSheet(
     },
   );
 }
-

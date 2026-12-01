@@ -43,7 +43,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
         totalRooms > 0 ? (occupiedCount / totalRooms).clamp(0.0, 1.0) : 0.0;
     final occupancyPercent = (occupancyRatio * 100).round();
 
-    // Perhitungan Keuangan
     final paidBills =
         bills.where((b) => b.status == BillStatuses.lunas).toList();
     final totalIncome = paidBills.fold<int>(0, (acc, b) => acc + b.amount);
@@ -58,7 +57,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
         .toSet()
         .length;
 
-    // Keluhan
     final activeComplaints =
         complaints.where((c) => c.status != ComplaintStatuses.selesai).toList();
     final urgentComplaints = activeComplaints
@@ -69,7 +67,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
     final activeTicketsCount = activeComplaints.length;
     final urgentTicketsCount = urgentComplaints.length;
 
-    // Tindakan Cepat (Menunggu Verifikasi & Keluhan Aktif)
     final pendingVerifyBills = bills
         .where((b) => b.status == BillStatuses.menungguVerifikasi)
         .toList();
@@ -86,11 +83,10 @@ class _OwnerDashboardTab extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           children: [
-            // 1. Header (Kost Griya H... + Ganti Kos Pill, Lonceng Notif, Avatar Profil)
+
             _buildTopHeader(context, ref),
             const SizedBox(height: 14),
 
-            // 2. Banner Kost Griya Harmoni & Lihat QR / Undangan
             _buildKosHeroCard(
               context,
               ref,
@@ -100,7 +96,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
 
-            // 3. Grid 2x2 Metric Cards
             _buildMetricsGrid(
               displayIncomeStr: displayIncomeStr,
               displayUnpaidStr: displayUnpaidStr,
@@ -114,11 +109,9 @@ class _OwnerDashboardTab extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
 
-            // 4. Aksi Cepat (Tambah Kamar, Kirim Broadcast)
             _buildQuickActions(context, ref),
             const SizedBox(height: 22),
 
-            // 5. Perlu Tindakan Cepat
             _buildUrgentActionsSection(
               context,
               ref,
@@ -128,7 +121,6 @@ class _OwnerDashboardTab extends ConsumerWidget {
             ),
             const SizedBox(height: 22),
 
-            // 6. Status Kamar Terkini
             _buildRecentRoomStatusSection(
               context,
               rooms: rooms,

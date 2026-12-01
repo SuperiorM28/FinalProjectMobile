@@ -12,7 +12,7 @@ extension _OwnerBillsSummaryExt on _OwnerBillsScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Pembayaran Kos
+
           Row(
             children: [
               Container(
@@ -70,7 +70,6 @@ extension _OwnerBillsSummaryExt on _OwnerBillsScreenState {
           ),
           const SizedBox(height: 12),
 
-          // Daftar Rekening / Metode Pembayaran Aktif
           if (_bankAccounts.where((a) => a.isActive).isEmpty)
             Container(
               width: double.infinity,

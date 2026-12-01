@@ -45,7 +45,6 @@ Future<void> main() async {
   );
 }
 
-/// Widget akar aplikasi manajemen kos "KosKu".
 class KosKuApp extends StatelessWidget {
   const KosKuApp({super.key});
 

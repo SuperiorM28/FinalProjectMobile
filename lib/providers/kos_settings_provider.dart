@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/kos_settings_model.dart';
 import 'auth_provider.dart';
 
-/// Memantau pengaturan kos (tata tertib, kontak darurat, & metode bayar) secara real-time.
 final kosSettingsStreamProvider = StreamProvider<KosSettingsModel>((ref) {
   final user = ref.watch(currentUserProfileProvider).asData?.value;
   if (user == null) {
@@ -14,7 +13,6 @@ final kosSettingsStreamProvider = StreamProvider<KosSettingsModel>((ref) {
   return ref.watch(firestoreServiceProvider).watchKosSettings();
 });
 
-/// Controller untuk menyimpan perubahan pengaturan kos oleh Pemilik.
 class KosSettingsController extends AsyncNotifier<void> {
   @override
   FutureOr<void> build() {}

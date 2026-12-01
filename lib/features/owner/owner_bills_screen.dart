@@ -22,7 +22,6 @@ part 'widgets/owner_bills_sections.dart';
 part 'widgets/owner_bills_overdue_paid_sections.dart';
 part 'widgets/owner_bills_dialogs.dart';
 
-/// Layar manajemen dan verifikasi tagihan khusus peran `pemilik`.
 class OwnerBillsScreen extends ConsumerStatefulWidget {
   const OwnerBillsScreen({
     super.key,
@@ -63,7 +62,7 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
 
   late String _selectedMonth = _currentMonthLabel();
   DateTimeRange? _selectedDateRange;
-  int _selectedSegment = 0; // 0 = Semua/Verifikasi, 1 = Belum Lunas, 2 = Lunas
+  int _selectedSegment = 0;
 
   static String _currentMonthLabel() {
     final now = DateTime.now();
@@ -273,25 +272,21 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
-              // 1. Header Atas
+
               _buildHeader(context),
               const SizedBox(height: 12),
 
-              // 2. Pemilih Bulan & Sinkronisasi Realtime
               _buildMonthAndSyncRow(),
               const SizedBox(height: 12),
 
-              // 3. Hero Card Biru: Total Kas Masuk
               _buildTotalCashHeroCard(
                 totalCashIn: totalCashIn,
               ),
               const SizedBox(height: 14),
 
-              // 4. Kartu Pembayaran Kos (Rekening BCA, BNI & Scan QRIS Instan)
               _buildPaymentMethodsCard(context),
               const SizedBox(height: 14),
 
-              // 5. Dua Mini Card Ringkasan (Perlu Verifikasi & Belum Dibayar)
               _buildMiniSummaryRow(
                 pendingAmount: pendingAmount,
                 pendingCount: pendingCount,
@@ -300,7 +295,6 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
               ),
               const SizedBox(height: 14),
 
-              // 6. Segmented Filter Tabs
               _buildSegmentTabs(
                 pendingCount: pendingCount,
                 unpaidCount: unpaidCount,
@@ -308,19 +302,16 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
               ),
               const SizedBox(height: 16),
 
-              // 7. Section: Perlu Diverifikasi Segera
               if (_selectedSegment == 0) ...[
                 _buildPendingVerificationSection(context, pendingBills),
                 const SizedBox(height: 18),
               ],
 
-              // 8. Section: Jatuh Tempo & Menunggak
               if (_selectedSegment == 0 || _selectedSegment == 1) ...[
                 _buildOverdueSection(context, unpaidBills),
                 const SizedBox(height: 18),
               ],
 
-              // 9. Section: Lunas Terkini
               if (_selectedSegment == 0 || _selectedSegment == 2) ...[
                 _buildRecentPaidSection(context, paidBills, paidCount),
               ],

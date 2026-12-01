@@ -7,20 +7,16 @@ import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 
-/// Menyimpan pesan kendala inisialisasi Firebase (jika konfigurasi belum sesuai).
 final firebaseBootstrapErrorProvider = Provider<String?>((ref) => null);
 
-/// Provider terpusat untuk [AuthService].
 final authServiceProvider = Provider<AuthService>((ref) {
   return AuthService();
 });
 
-/// Provider terpusat untuk [FirestoreService].
 final firestoreServiceProvider = Provider<FirestoreService>((ref) {
   return FirestoreService();
 });
 
-/// Memantau status sesi login Firebase Authentication secara real-time.
 final authStateChangesProvider = StreamProvider<User?>((ref) {
   final bootstrapError = ref.watch(firebaseBootstrapErrorProvider);
   if (bootstrapError != null) {
@@ -29,7 +25,6 @@ final authStateChangesProvider = StreamProvider<User?>((ref) {
   return ref.watch(authServiceProvider).authStateChanges();
 });
 
-/// Memantau dokumen profil `UserModel` milik pengguna yang sedang aktif.
 final currentUserProfileProvider = StreamProvider<UserModel?>((ref) {
   final user = ref.watch(authStateChangesProvider).asData?.value;
   if (user == null) {
@@ -38,7 +33,6 @@ final currentUserProfileProvider = StreamProvider<UserModel?>((ref) {
   return ref.watch(authServiceProvider).watchUserProfile(user.uid);
 });
 
-/// Controller Riverpod untuk aksi masuk, daftar akun, dan keluar.
 class AuthController extends AsyncNotifier<void> {
   @override
   FutureOr<void> build() {}

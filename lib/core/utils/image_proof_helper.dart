@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
-/// Hasil pemilihan & kompresi foto bukti (keluhan maupun pembayaran).
 class PickedProofImage {
   const PickedProofImage({
     required this.fileName,
@@ -26,15 +25,12 @@ class PickedProofImage {
   }
 }
 
-/// Helper lintas platform (Android, iOS, Chrome Web) untuk memilih, memvalidasi,
-/// dan mengompresi foto bukti agar aman disimpan di Firestore.
 class ImageProofHelper {
   ImageProofHelper._();
 
-  static const int _maxOriginalBytes = 5 * 1024 * 1024; // 5 MB
+  static const int _maxOriginalBytes = 5 * 1024 * 1024;
   static final ImagePicker _picker = ImagePicker();
 
-  /// Menampilkan pilihan sumber foto (Kamera / Galeri) dengan desain KosKu.
   static Future<ImageSource?> showSourcePicker(BuildContext context) {
     return showModalBottomSheet<ImageSource>(
       context: context,
@@ -105,8 +101,6 @@ class ImageProofHelper {
     );
   }
 
-  /// Memilih foto dari [source] (atau memunculkan pilihan jika null),
-  /// memvalidasi ukuran maksimal 5 MB, lalu mengompresinya menjadi JPEG ringan.
   static Future<PickedProofImage?> pickAndCompress(
     BuildContext context, {
     ImageSource? source,
@@ -141,7 +135,6 @@ class ImageProofHelper {
     );
   }
 
-  /// Mengubah string `data:image/...;base64,...` kembali menjadi byte gambar.
   static Uint8List? decodeDataUri(String? value) {
     if (value == null || !value.startsWith('data:image/')) return null;
     final commaIndex = value.indexOf(',');

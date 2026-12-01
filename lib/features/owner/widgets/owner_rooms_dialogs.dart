@@ -153,7 +153,7 @@ extension _OwnerRoomsDialogs on _OwnerRoomsScreenState {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Tombol Close di pojok kanan atas
+
               Align(
                 alignment: Alignment.topRight,
                 child: InkWell(
@@ -175,7 +175,6 @@ extension _OwnerRoomsDialogs on _OwnerRoomsScreenState {
                 ),
               ),
 
-              // Ikon QR bulat biru
               Container(
                 width: 48,
                 height: 48,
@@ -191,7 +190,6 @@ extension _OwnerRoomsDialogs on _OwnerRoomsScreenState {
               ),
               const SizedBox(height: 10),
 
-              // Judul & Subtitle
               Text(
                 'Scan QR • Kamar ${item.roomNumber}',
                 style: const TextStyle(
@@ -213,7 +211,6 @@ extension _OwnerRoomsDialogs on _OwnerRoomsScreenState {
               ),
               const SizedBox(height: 16),
 
-              // Kartu QR dengan ikon rumah biru di tengah
               Container(
                 width: 176,
                 height: 176,
@@ -262,7 +259,6 @@ extension _OwnerRoomsDialogs on _OwnerRoomsScreenState {
               ),
               const SizedBox(height: 12),
 
-              // Badge Siap di-scan penghuni
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -290,7 +286,6 @@ extension _OwnerRoomsDialogs on _OwnerRoomsScreenState {
               ),
               const SizedBox(height: 14),
 
-              // Info Kamar & Kode Undangan
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(

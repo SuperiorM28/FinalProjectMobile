@@ -1,6 +1,5 @@
 part of '../resident_complaints_screen.dart';
 
-/// Dapat dipanggil dari tombol di halaman Keluhan maupun dari kartu Aksi Cepat di Beranda.
 Future<void> showResidentCreateComplaintDialog(
   BuildContext context,
   WidgetRef ref,
@@ -54,7 +53,7 @@ Future<void> showResidentCreateComplaintDialog(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Header Modal Bernuansa Biru Lembut + Ikon + Subjudul
+
                       Container(
                         color: const Color(0xFFF7F9FD),
                         padding: const EdgeInsets.fromLTRB(20, 18, 16, 16),
@@ -119,14 +118,13 @@ Future<void> showResidentCreateComplaintDialog(
                         ),
                       ),
 
-                      // Isi Formulir Modal
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // 1. Kategori Kendala (Grid 2x2 Pill)
+
                             const Text(
                               'Kategori Kendala',
                               style: TextStyle(
@@ -193,7 +191,6 @@ Future<void> showResidentCreateComplaintDialog(
                             ),
                             const SizedBox(height: 14),
 
-                            // 2. Unit Terdaftar Bar
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -243,7 +240,6 @@ Future<void> showResidentCreateComplaintDialog(
                             ),
                             const SizedBox(height: 16),
 
-                            // 3. Input Judul Kendala
                             const Text(
                               'Judul Kendala',
                               style: TextStyle(
@@ -289,7 +285,6 @@ Future<void> showResidentCreateComplaintDialog(
                             ),
                             const SizedBox(height: 14),
 
-                            // 4. Input Deskripsi Kendala
                             const Text(
                               'Deskripsi Kendala',
                               style: TextStyle(
@@ -336,7 +331,6 @@ Future<void> showResidentCreateComplaintDialog(
                             ),
                             const SizedBox(height: 16),
 
-                            // 5. Foto Bukti Kendala (Opsional)
                             const Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -558,7 +552,6 @@ Future<void> showResidentCreateComplaintDialog(
                             ),
                             const SizedBox(height: 18),
 
-                            // 6. Tombol Kirim Laporan Keluhan
                             SizedBox(
                               height: 48,
                               child: FilledButton.icon(
@@ -719,4 +712,3 @@ class _CategoryOptionButton extends StatelessWidget {
     );
   }
 }
-

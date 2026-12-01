@@ -4,7 +4,6 @@ import '../core/constants/app_statuses.dart';
 
 const Object _unset = Object();
 
-/// Model data tagihan bulanan kamar pada koleksi `bills`.
 class BillModel {
   const BillModel({
     required this.id,
@@ -27,17 +26,15 @@ class BillModel {
   final String roomNumber;
   final String tenantUid;
   final String? tenantName;
-  final String month; // contoh: '2026-12'
+  final String month;
   final int amount;
   final DateTime dueDate;
-  final String status; // 'belum_bayar', 'menunggu_verifikasi', atau 'lunas'
+  final String status;
   final String? paymentNote;
   final String? proofUrl;
   final DateTime? paidAt;
   final bool isExtraBill;
 
-  /// Menandai apakah tagihan ini adalah tagihan tambahan di luar sewa bulanan
-  /// (misal: galon, listrik tambahan) sehingga tidak memiliki jatuh tempo.
   bool get isAdditionalCharge {
     if (isExtraBill) return true;
     final note = paymentNote?.trim() ?? '';
@@ -49,7 +46,6 @@ class BillModel {
     return false;
   }
 
-  /// Judul ringkas untuk tagihan tambahan (mengambil catatan tagihan jika ada).
   String get displayExtraTitle {
     final note = paymentNote?.trim() ?? '';
     if (status == BillStatuses.belumBayar && note.isNotEmpty) {

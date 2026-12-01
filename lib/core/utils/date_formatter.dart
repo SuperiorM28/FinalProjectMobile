@@ -1,5 +1,3 @@
-/// Utilitas pemformatan tanggal dan bulan berbahasa Indonesia
-/// tanpa bergantung pada inisialisasi locale asinkron saat pengujian unit.
 abstract final class DateFormatter {
   static const List<String> _indonesianMonths = [
     'Januari',
@@ -31,13 +29,11 @@ abstract final class DateFormatter {
     'Des',
   ];
 
-  /// Contoh hasil: `29 November 2026`.
   static String formatDate(DateTime date) {
     final monthName = _indonesianMonths[date.month - 1];
     return '${date.day} $monthName ${date.year}';
   }
 
-  /// Contoh hasil: `29 Nov 2026, 16:45`.
   static String formatDateTime(DateTime date) {
     final monthName = _shortMonths[date.month - 1];
     final hour = date.hour.toString().padLeft(2, '0');
@@ -45,7 +41,6 @@ abstract final class DateFormatter {
     return '${date.day} $monthName ${date.year}, $hour:$minute';
   }
 
-  /// Mengubah kode periode `'YYYY-MM'` (contoh `'2026-12'`) menjadi `'Desember 2026'`.
   static String formatYearMonth(String yearMonth) {
     final parts = yearMonth.split('-');
     if (parts.length != 2) return yearMonth;
@@ -58,7 +53,6 @@ abstract final class DateFormatter {
     return '${_indonesianMonths[month - 1]} $year';
   }
 
-  /// Menghasilkan kode bulan `'YYYY-MM'` dari objek [DateTime].
   static String toYearMonthKey(DateTime date) {
     final month = date.month.toString().padLeft(2, '0');
     return '${date.year}-$month';

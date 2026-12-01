@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Model data pengumuman kos pada koleksi `announcements`.
 class AnnouncementModel {
   const AnnouncementModel({
     required this.id,
@@ -16,7 +15,7 @@ class AnnouncementModel {
   final String message;
   final String category;
   final DateTime createdAt;
-  /// Opsional: jika diisi, notifikasi hanya ditujukan untuk penghuni tertentu (mis. pengingat tagihan).
+
   final String? targetUid;
 
   static DateTime _parseDateTime(dynamic value) {

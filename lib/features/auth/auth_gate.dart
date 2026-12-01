@@ -12,10 +12,6 @@ import '../resident/resident_home_screen.dart';
 import 'login_screen.dart';
 import 'splash_screen.dart';
 
-/// Gerbang utama pengalihan layar:
-/// Menampilkan [SplashScreen] ("KosKu.") di lapisan atas, lalu menghilangkan seluruh
-/// halaman splash secara serentak (teks + pendaran biru + latar putih menyatu)
-/// langsung menuju [LoginScreen], [OwnerHomeScreen], atau [ResidentHomeScreen].
 class AuthGate extends ConsumerStatefulWidget {
   const AuthGate({super.key});
 
@@ -115,7 +111,6 @@ class _AuthGateState extends ConsumerState<AuthGate>
       return _FirebaseSetupNoticeScreen(message: bootstrapError);
     }
 
-    // Putar ulang SplashScreen setiap pengguna baru selesai masuk atau mendaftar.
     ref.listen(authStateChangesProvider, (previous, next) {
       final prevUser = previous?.asData?.value;
       final nextUser = next.asData?.value;
@@ -127,7 +122,6 @@ class _AuthGateState extends ConsumerState<AuthGate>
       }
     });
 
-    // Ikat sesi FCM & pemantau notifikasi sistem saat profil pengguna tersedia.
     ref.listen(currentUserProfileProvider, (previous, next) {
       final profile = next.asData?.value;
       if (profile != null) {
@@ -142,7 +136,6 @@ class _AuthGateState extends ConsumerState<AuthGate>
       NotificationService.instance.bindUserSession(activeProfile);
     }
 
-    // Apabila sesi & durasi minimum sudah siap, mulai transisi keluar serentak.
     if (!_splashDismissed && _minHoldCompleted && !_exitStarted) {
       final isAuthReady = !authAsync.isLoading;
       final isProfileReady =
@@ -199,12 +192,9 @@ class _AuthGateState extends ConsumerState<AuthGate>
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Halaman tujuan sudah siap penuh di bawah tanpa berkedip
+
         destinationScreen,
 
-        // Seluruh halaman Splash dibungkus satu tekstur utuh (RepaintBoundary)
-        // dan diberi saveLayer Opacity tunggal sehingga teks + background blur
-        // menghilang 100% bersamaan.
         IgnorePointer(
           ignoring: _exitStarted,
           child: AnimatedBuilder(
@@ -219,10 +209,10 @@ class _AuthGateState extends ConsumerState<AuthGate>
               }
               return ColorFiltered(
                 colorFilter: ColorFilter.matrix(<double>[
-                  1, 0, 0, 0, 0, // R
-                  0, 1, 0, 0, 0, // G
-                  0, 0, 1, 0, 0, // B
-                  0, 0, 0, alpha, 0, // Alpha seragam pada seluruh kanvas splash
+                  1, 0, 0, 0, 0,
+                  0, 1, 0, 0, 0,
+                  0, 0, 1, 0, 0,
+                  0, 0, 0, alpha, 0,
                 ]),
                 child: splashSnapshot,
               );

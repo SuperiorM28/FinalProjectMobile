@@ -1,7 +1,7 @@
 part of '../owner_home_screen.dart';
 
 extension _OwnerQrInviteSheet on _OwnerDashboardTab {
-  // Pop-up: Scan QR & Pilih Kamar Penghuni
+
   void _showSelectRoomQRSheet(
     BuildContext context,
     WidgetRef ref,
@@ -91,7 +91,7 @@ extension _OwnerQrInviteSheet on _OwnerDashboardTab {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Close button top right
+
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 14, 0),
                       child: Align(
@@ -122,7 +122,7 @@ extension _OwnerQrInviteSheet on _OwnerDashboardTab {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Top QR Icon Circle
+
                             Container(
                               width: 48,
                               height: 48,
@@ -138,7 +138,6 @@ extension _OwnerQrInviteSheet on _OwnerDashboardTab {
                             ),
                             const SizedBox(height: 10),
 
-                            // Title & Subtitle
                             const Text(
                               'Scan QR & Pilih Kamar Penghuni',
                               style: TextStyle(
@@ -160,7 +159,6 @@ extension _OwnerQrInviteSheet on _OwnerDashboardTab {
                             ),
                             const SizedBox(height: 14),
 
-                            // QR Card dengan Badge Rumah di Tengah
                             InkWell(
                               onTap: () {
                                 Clipboard.setData(
@@ -229,7 +227,6 @@ extension _OwnerQrInviteSheet on _OwnerDashboardTab {
                             ),
                             const SizedBox(height: 10),
 
-                            // Badge Siap di-scan penghuni
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -261,7 +258,6 @@ extension _OwnerQrInviteSheet on _OwnerDashboardTab {
                             ),
                             const SizedBox(height: 12),
 
-                            // Kotak Kode Undangan (mengikuti kamar yang dipilih)
                             Container(
                               width: double.infinity,
                               padding: const EdgeInsets.symmetric(
@@ -354,7 +350,6 @@ extension _OwnerQrInviteSheet on _OwnerDashboardTab {
                             ),
                             const SizedBox(height: 14),
 
-                            // Header Pilih Unit Kamar Tersedia
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -388,7 +383,6 @@ extension _OwnerQrInviteSheet on _OwnerDashboardTab {
                             ),
                             const SizedBox(height: 10),
 
-                            // Daftar Kartu Unit Kamar (Radio Selectable)
                             ...displayOptions.asMap().entries.map((entry) {
                               final idx = entry.key;
                               final opt = entry.value;
@@ -419,7 +413,7 @@ extension _OwnerQrInviteSheet on _OwnerDashboardTab {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        // Radio indicator
+
                                         Container(
                                           margin: const EdgeInsets.only(top: 2),
                                           width: 18,
@@ -532,7 +526,6 @@ extension _OwnerQrInviteSheet on _OwnerDashboardTab {
                             }),
                             const SizedBox(height: 6),
 
-                            // Box Tanggal Mulai Sewa & Checkbox Tagihan Otomatis
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(

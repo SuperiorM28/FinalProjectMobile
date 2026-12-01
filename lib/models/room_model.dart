@@ -4,7 +4,6 @@ import '../core/constants/app_statuses.dart';
 
 const Object _unset = Object();
 
-/// Model data kamar kos pada koleksi `rooms`.
 class RoomModel {
   const RoomModel({
     required this.id,
@@ -25,10 +24,10 @@ class RoomModel {
   final String? kosId;
   final String? kosName;
   final String roomNumber;
-  final String roomType; // contoh: 'Standard', 'Deluxe'
+  final String roomType;
   final String? floor;
   final int monthlyPrice;
-  final String status; // 'kosong', 'terisi', atau 'perbaikan'
+  final String status;
   final String? tenantUid;
   final String? tenantName;
   final String? inviteCode;

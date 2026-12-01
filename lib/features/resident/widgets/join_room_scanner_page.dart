@@ -194,7 +194,6 @@ class _QrCameraScannerPageState extends State<_QrCameraScannerPage> {
             },
           ),
 
-          // Bingkai target pindai di tengah layar
           IgnorePointer(
             child: Center(
               child: Container(
@@ -211,7 +210,6 @@ class _QrCameraScannerPageState extends State<_QrCameraScannerPage> {
             ),
           ),
 
-          // Bar atas (tutup, flash, balik kamera)
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -258,7 +256,6 @@ class _QrCameraScannerPageState extends State<_QrCameraScannerPage> {
             ),
           ),
 
-          // Instruksi & pintasan galeri di bagian bawah
           Positioned(
             left: 20,
             right: 20,

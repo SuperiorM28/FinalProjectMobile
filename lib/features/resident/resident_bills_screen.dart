@@ -23,7 +23,6 @@ part 'widgets/resident_bill_proof_dialog.dart';
 part 'widgets/resident_bill_cards.dart';
 part 'widgets/resident_bill_invoice_cards.dart';
 
-/// Layar "Tagihan Penghuni" sesuai desain referensi KosKu Resident.
 class ResidentBillsScreen extends ConsumerWidget {
   const ResidentBillsScreen({super.key});
 
@@ -126,7 +125,7 @@ class ResidentBillsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         children: [
-          // 1. Banner Peringatan Jatuh Tempo (hanya untuk tagihan sewa bulanan belum bayar)
+
           if (unpaidFeatured != null && !unpaidFeatured.isAdditionalCharge) ...[
             _DueDateWarningBanner(
               diffDays: _daysUntilDue(unpaidFeatured.dueDate),
@@ -135,7 +134,6 @@ class ResidentBillsScreen extends ConsumerWidget {
             const SizedBox(height: 14),
           ],
 
-          // 2. Kartu Utama Biru "Tagihan Bulan Ini"
           _HeroCurrentBillCard(
             bill: featuredBill,
             monthBills: monthBills,
@@ -171,7 +169,6 @@ class ResidentBillsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 18),
 
-          // 3. Seksi "Pembayaran Kos" (disinkronkan dari Pemilik Kos)
           _KosPaymentMethodsSection(
             hasRoom: currentUser != null && currentUser.hasRoom,
             settings: ref.watch(kosSettingsStreamProvider).asData?.value ??
@@ -179,7 +176,6 @@ class ResidentBillsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 22),
 
-          // 4. Header "Riwayat & Daftar Tagihan" + Filter Status
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -243,7 +239,6 @@ class ResidentBillsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
 
-          // 5. Daftar Kartu Invoice Tagihan
           filteredBillsAsync.when(
             loading: () => const Padding(
               padding: EdgeInsets.all(32),
@@ -339,4 +334,3 @@ class ResidentBillsScreen extends ConsumerWidget {
     );
   }
 }
-

@@ -24,7 +24,6 @@ import 'resident_info_dialog.dart';
 part 'widgets/resident_home_cards.dart';
 part 'widgets/resident_home_featured_cards.dart';
 
-/// Kerangka layar utama Penghuni (`penghuni` - branch `feature/fe-resident`).
 class ResidentHomeScreen extends ConsumerStatefulWidget {
   const ResidentHomeScreen({
     super.key,
@@ -223,7 +222,6 @@ class _ResidentDashboardTab extends ConsumerWidget {
   final UserModel resident;
   final ValueChanged<int> onNavigateTab;
 
-  /// Memilih tagihan paling relevan untuk ditampilkan pada kartu utama Beranda.
   BillModel? _pickFeaturedBill(List<BillModel> bills) {
     if (bills.isEmpty) return null;
 
@@ -241,7 +239,6 @@ class _ResidentDashboardTab extends ConsumerWidget {
     return bills.first;
   }
 
-  /// Memilih keluhan aktif terbaru (atau keluhan terakhir bila semua sudah selesai).
   ComplaintModel? _pickFeaturedComplaint(List<ComplaintModel> complaints) {
     if (complaints.isEmpty) return null;
     final active = complaints
@@ -283,7 +280,7 @@ class _ResidentDashboardTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
-        // 1. Bagian Sapaan & Badge Kamar
+
         _GreetingHeaderSection(
           resident: resident,
           room: room,
@@ -292,7 +289,6 @@ class _ResidentDashboardTab extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
 
-        // 2. Banner Onboarding Kamar (tampil bila penghuni belum punya kamar)
         if (!resident.hasRoom) ...[
           _JoinRoomPromptBanner(
             onJoinTap: () => showJoinRoomSheet(context, resident: resident),
@@ -300,7 +296,6 @@ class _ResidentDashboardTab extends ConsumerWidget {
           const SizedBox(height: 16),
         ],
 
-        // 3. Banner Pengumuman Kos (Kuning/Oranye hangat)
         _AnnouncementHighlightBanner(
           latestAnnouncement:
               announcements.isNotEmpty ? announcements.first : null,
@@ -309,7 +304,6 @@ class _ResidentDashboardTab extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
 
-        // 4. Kartu Tagihan Bulan Ini
         _MonthlyBillFeaturedCard(
           bill: featuredBill,
           monthBills: monthBills,
@@ -325,7 +319,6 @@ class _ResidentDashboardTab extends ConsumerWidget {
         ),
         const SizedBox(height: 22),
 
-        // 5. Status Laporan Terkini
         _RecentComplaintSection(
           complaint: featuredComplaint,
           activeCount: activeComplaintCount,
@@ -338,7 +331,6 @@ class _ResidentDashboardTab extends ConsumerWidget {
         ),
         const SizedBox(height: 22),
 
-        // 6. Aksi Cepat Penghuni (Grid 2x2 bebas overflow)
         const Text(
           'Aksi Cepat Penghuni',
           style: TextStyle(

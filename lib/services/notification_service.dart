@@ -15,7 +15,6 @@ import '../models/bill_model.dart';
 import '../models/complaint_model.dart';
 import '../models/user_model.dart';
 
-/// Handler pesan FCM saat aplikasi berada di background atau ditutup total (terminated).
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
@@ -29,8 +28,6 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   }
 }
 
-/// Layanan terpusat untuk Firebase Cloud Messaging (FCM) dan notifikasi sistem
-/// (bar notifikasi Android & notifikasi browser Web) secara real-time.
 class NotificationService {
   NotificationService._();
 
@@ -54,7 +51,6 @@ class NotificationService {
   StreamSubscription<String>? _tokenRefreshSub;
   final List<StreamSubscription<dynamic>> _firestoreSubs = [];
 
-  /// Menginisialisasi kanal notifikasi lokal dan listener pesan foreground FCM.
   Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
@@ -92,14 +88,12 @@ class NotificationService {
         await webPlugin?.requestNotificationsPermission();
       }
 
-      // Minta izin notifikasi FCM (Android 13+, iOS, Web)
       await _messaging.requestPermission(
         alert: true,
         badge: true,
         sound: true,
       );
 
-      // Tampilkan heads-up notification saat pesan FCM tiba ketika app sedang terbuka
       _fcmForegroundSub = FirebaseMessaging.onMessage.listen((message) {
         final title = message.notification?.title ??
             message.data['title']?.toString() ??
@@ -116,7 +110,6 @@ class NotificationService {
     }
   }
 
-  /// Menampilkan pop-up notifikasi sistem (heads-up banner di bar atas HP / browser).
   Future<void> showLocalNotification({
     required String title,
     required String body,
@@ -156,14 +149,11 @@ class NotificationService {
     }
   }
 
-  /// Mengikat sesi pengguna aktif: simpan token FCM ke Firestore, langganan topik peran,
-  /// dan aktifkan pemantau real-time Firestore agar notifikasi langsung muncul di luar app.
   Future<void> bindUserSession(UserModel user) async {
     if (_boundUid == user.uid) return;
     await unbindUserSession();
     _boundUid = user.uid;
 
-    // 1. Daftarkan perangkat ke FCM, simpan token ke users/{uid}.fcmToken & langganan topik peran
     if (!kIsWeb) {
       try {
         _tokenRefreshSub = _messaging.onRegistered.listen((newToken) {
@@ -184,7 +174,6 @@ class NotificationService {
       }
     }
 
-    // 2. Aktifkan watcher Firestore real-time untuk memicu notifikasi sistem HP
     if (user.isPemilik) {
       _startOwnerWatchers();
     } else {
@@ -380,7 +369,6 @@ class NotificationService {
     );
   }
 
-  /// Melepaskan seluruh listener saat pengguna keluar akun.
   Future<void> unbindUserSession() async {
     _boundUid = null;
     await _tokenRefreshSub?.cancel();
@@ -391,7 +379,6 @@ class NotificationService {
     _firestoreSubs.clear();
   }
 
-  /// Membersihkan resource (opsional).
   Future<void> dispose() async {
     await unbindUserSession();
     await _fcmForegroundSub?.cancel();

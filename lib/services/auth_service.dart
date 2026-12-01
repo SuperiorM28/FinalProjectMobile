@@ -5,7 +5,6 @@ import '../core/constants/app_statuses.dart';
 import '../core/constants/firestore_collections.dart';
 import '../models/user_model.dart';
 
-/// Pengecualian khusus autentikasi dengan pesan berbahasa Indonesia yang ramah pengguna.
 class AuthServiceException implements Exception {
   const AuthServiceException(this.message);
   final String message;
@@ -14,7 +13,6 @@ class AuthServiceException implements Exception {
   String toString() => message;
 }
 
-/// Layanan autentikasi Firebase Authentication & profil pengguna di Firestore.
 class AuthService {
   AuthService({
     FirebaseAuth? firebaseAuth,
@@ -28,13 +26,10 @@ class AuthService {
   CollectionReference<Map<String, dynamic>> get _usersRef =>
       _firestore.collection(FirestoreCollections.users);
 
-  /// Memantau perubahan sesi login Firebase Auth.
   Stream<User?> authStateChanges() => _auth.authStateChanges();
 
-  /// Pengguna aktif saat ini dari Firebase Auth.
   User? get currentAuthUser => _auth.currentUser;
 
-  /// Memantau dokumen profil pengguna (`users/{uid}`) secara real-time.
   Stream<UserModel?> watchUserProfile(String uid) {
     return _usersRef.doc(uid).snapshots().map((snapshot) {
       if (!snapshot.exists) return null;
@@ -42,14 +37,12 @@ class AuthService {
     });
   }
 
-  /// Mengambil dokumen profil pengguna satu kali.
   Future<UserModel?> getUserProfile(String uid) async {
     final snapshot = await _usersRef.doc(uid).get();
     if (!snapshot.exists) return null;
     return UserModel.fromFirestore(snapshot);
   }
 
-  /// Masuk dengan email dan kata sandi.
   Future<UserModel> signInWithEmailAndPassword({
     required String email,
     required String password,
@@ -78,7 +71,6 @@ class AuthService {
     }
   }
 
-  /// Mendaftarkan akun baru (`pemilik` atau `penghuni`) sekaligus membuat dokumen `users/{uid}`.
   Future<UserModel> registerWithEmailAndPassword({
     required String name,
     required String email,
@@ -122,7 +114,6 @@ class AuthService {
     }
   }
 
-  /// Memperbarui nama dan nomor telepon profil pengguna pada `users/{uid}`.
   Future<void> updateUserProfile({
     required String uid,
     required String name,
@@ -142,7 +133,6 @@ class AuthService {
     }
   }
 
-  /// Keluar dari sesi pengguna saat ini.
   Future<void> signOut() async {
     await _auth.signOut();
   }

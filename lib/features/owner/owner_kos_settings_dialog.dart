@@ -5,7 +5,6 @@ import '../../core/constants/app_colors.dart';
 import '../../models/kos_settings_model.dart';
 import '../../providers/kos_settings_provider.dart';
 
-/// Menampilkan modal pengelolaan Tata Tertib Kos & Kontak Darurat khusus Pemilik.
 Future<void> showOwnerKosSettingsDialog(
   BuildContext context,
   WidgetRef ref, {
@@ -302,7 +301,7 @@ class _OwnerKosSettingsDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header
+
             Container(
               color: const Color(0xFFF7F9FD),
               padding: const EdgeInsets.fromLTRB(20, 18, 16, 14),
@@ -351,7 +350,6 @@ class _OwnerKosSettingsDialogState
               ),
             ),
 
-            // Segmented Tabs
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Container(
@@ -377,14 +375,12 @@ class _OwnerKosSettingsDialogState
               ),
             ),
 
-            // Body List
             Flexible(
               child: _selectedTab == 0
                   ? _buildRulesList(settings)
                   : _buildContactsList(settings),
             ),
 
-            // Footer Add Button
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
               child: SizedBox(

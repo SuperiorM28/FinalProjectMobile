@@ -9,7 +9,6 @@ extension _OwnerComplaintCardExt on _OwnerComplaintsScreenState {
     final bool isUrgent = item.urgency == ComplaintUrgencies.darurat ||
         item.urgency == ComplaintUrgencies.tinggi;
 
-    // Warna & ikon berdasarkan urgensi / kategori / status
     final Color iconBg;
     final Color iconColor;
     final IconData leadingIcon;
@@ -59,7 +58,7 @@ extension _OwnerComplaintCardExt on _OwnerComplaintsScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Baris Atas: Ikon + Kamar & Nama + Badge Status
+
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -158,7 +157,6 @@ extension _OwnerComplaintCardExt on _OwnerComplaintsScreenState {
           ),
           const SizedBox(height: 12),
 
-          // Kotak Kutipan Deskripsi + Foto / Kategori + Waktu
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -335,7 +333,6 @@ extension _OwnerComplaintCardExt on _OwnerComplaintsScreenState {
           ),
           const SizedBox(height: 12),
 
-          // Baris Tombol Aksi Bawah
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [

@@ -7,7 +7,6 @@ import '../models/bill_model.dart';
 import '../models/room_model.dart';
 import 'auth_provider.dart';
 
-/// Memantau seluruh tagihan bulanan untuk peran `pemilik`.
 final ownerBillsStreamProvider = StreamProvider<List<BillModel>>((ref) {
   final user = ref.watch(currentUserProfileProvider).asData?.value;
   if (user == null || !user.isPemilik) {
@@ -16,7 +15,6 @@ final ownerBillsStreamProvider = StreamProvider<List<BillModel>>((ref) {
   return ref.watch(firestoreServiceProvider).watchAllBills();
 });
 
-/// Memantau daftar tagihan milik `penghuni` yang sedang login.
 final residentBillsStreamProvider = StreamProvider<List<BillModel>>((ref) {
   final user = ref.watch(currentUserProfileProvider).asData?.value;
   if (user == null) {
@@ -25,7 +23,6 @@ final residentBillsStreamProvider = StreamProvider<List<BillModel>>((ref) {
   return ref.watch(firestoreServiceProvider).watchTenantBills(user.uid);
 });
 
-/// State filter status tagihan khusus layar Penghuni.
 class ResidentBillStatusFilterNotifier extends Notifier<String?> {
   @override
   String? build() => null;
@@ -38,7 +35,6 @@ final residentBillStatusFilterProvider =
   ResidentBillStatusFilterNotifier.new,
 );
 
-/// Daftar tagihan terfilter untuk layar Penghuni.
 final filteredResidentBillsProvider =
     Provider<AsyncValue<List<BillModel>>>((ref) {
   final selectedStatus = ref.watch(residentBillStatusFilterProvider);
@@ -49,7 +45,6 @@ final filteredResidentBillsProvider =
   });
 });
 
-/// Jumlah tagihan `menunggu_verifikasi` untuk badge navigasi Pemilik.
 final ownerPendingBillsBadgeProvider = Provider<int>((ref) {
   final bills = ref.watch(ownerBillsStreamProvider).asData?.value ?? const [];
   return bills
@@ -57,14 +52,12 @@ final ownerPendingBillsBadgeProvider = Provider<int>((ref) {
       .length;
 });
 
-/// Jumlah tagihan `belum_bayar` untuk badge navigasi Penghuni.
 final residentUnpaidBillsBadgeProvider = Provider<int>((ref) {
   final bills =
       ref.watch(residentBillsStreamProvider).asData?.value ?? const [];
   return bills.where((b) => b.status == BillStatuses.belumBayar).length;
 });
 
-/// Controller Riverpod untuk penerbitan tagihan, konfirmasi bayar penghuni, dan verifikasi pemilik.
 class BillsController extends AsyncNotifier<void> {
   @override
   FutureOr<void> build() {}

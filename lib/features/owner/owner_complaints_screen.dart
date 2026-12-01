@@ -12,7 +12,6 @@ import '../../providers/complaints_provider.dart';
 
 part 'widgets/owner_complaint_card.dart';
 
-/// Layar manajemen keluhan fasilitas khusus peran `pemilik`.
 class OwnerComplaintsScreen extends ConsumerStatefulWidget {
   const OwnerComplaintsScreen({
     super.key,
@@ -37,7 +36,7 @@ class OwnerComplaintsScreen extends ConsumerStatefulWidget {
 }
 
 class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
-  int _selectedSegment = 0; // 0 = Perlu Tindakan, 1 = Selesai
+  int _selectedSegment = 0;
 
   String _formatRelativeTime(DateTime dt) {
     final diff = DateTime.now().difference(dt);
@@ -252,13 +251,12 @@ class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // 1. Header Atas (Seragam dengan Beranda, Kamar & Tagihan)
+
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
               child: _buildHeader(context),
             ),
 
-            // 2. Konten Scrollable
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async {
@@ -267,21 +265,19 @@ class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                   children: [
-                    // Kartu Ringkasan Pusat Keluhan
+
                     _buildSummaryCard(
                       pendingCount: pendingCount,
                       resolvedCount: resolvedDisplayCount,
                     ),
                     const SizedBox(height: 14),
 
-                    // Segmented Tabs: Perlu Tindakan & Selesai
                     _buildSegmentTabs(
                       pendingCount: pendingCount,
                       resolvedCount: resolvedDisplayCount,
                     ),
                     const SizedBox(height: 14),
 
-                    // Daftar Kartu Keluhan
                     if (visibleItems.isEmpty)
                       Container(
                         padding: const EdgeInsets.symmetric(

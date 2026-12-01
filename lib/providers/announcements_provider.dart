@@ -8,13 +8,11 @@ import 'auth_provider.dart';
 import 'bills_provider.dart';
 import 'complaints_provider.dart';
 
-/// Memantau daftar pengumuman / broadcast kos secara real-time.
 final announcementsStreamProvider =
     StreamProvider<List<AnnouncementModel>>((ref) {
   return ref.watch(firestoreServiceProvider).watchAnnouncements();
 });
 
-/// Controller Riverpod untuk pembuatan dan penghapusan pengumuman oleh Pemilik Kos.
 class AnnouncementsController extends AsyncNotifier<void> {
   @override
   FutureOr<void> build() {}
@@ -71,7 +69,6 @@ final announcementsControllerProvider =
   AnnouncementsController.new,
 );
 
-/// Menyimpan tanda (signature) notifikasi terakhir yang sudah dibuka oleh Penghuni.
 class _SeenSignatureNotifier extends Notifier<String> {
   @override
   String build() => '';
@@ -89,7 +86,6 @@ final ownerSeenNotificationProvider =
   _SeenSignatureNotifier.new,
 );
 
-/// Daftar broadcast umum dari Pemilik untuk Papan Pengumuman Kos (tanpa pengingat pribadi).
 final residentBroadcastsProvider = Provider<List<AnnouncementModel>>((ref) {
   final user = ref.watch(currentUserProfileProvider).asData?.value;
   if (user == null || !user.hasRoom) return const [];
@@ -97,7 +93,6 @@ final residentBroadcastsProvider = Provider<List<AnnouncementModel>>((ref) {
   return all.where((a) => a.targetUid == null).toList();
 });
 
-/// Daftar notifikasi pribadi (misal pengingat tagihan) khusus untuk tombol lonceng Penghuni.
 final residentPersonalNotificationsProvider =
     Provider<List<AnnouncementModel>>((ref) {
   final user = ref.watch(currentUserProfileProvider).asData?.value;
@@ -106,14 +101,12 @@ final residentPersonalNotificationsProvider =
   return all.where((a) => a.targetUid == user.uid).toList();
 });
 
-/// Signature notifikasi pribadi terbaru untuk titik merah tombol lonceng Penghuni.
 final residentNotificationSignatureProvider = Provider<String>((ref) {
   final personal = ref.watch(residentPersonalNotificationsProvider);
   if (personal.isEmpty) return '';
   return personal.map((a) => a.id).join(',');
 });
 
-/// True hanya jika ada pengumuman baru yang belum dibuka oleh Penghuni.
 final residentHasUnreadNotificationProvider = Provider<bool>((ref) {
   final sig = ref.watch(residentNotificationSignatureProvider);
   if (sig.isEmpty) return false;
@@ -121,7 +114,6 @@ final residentHasUnreadNotificationProvider = Provider<bool>((ref) {
   return sig != seen;
 });
 
-/// Signature notifikasi aktif (bukti bayar pending + keluhan aktif) untuk Pemilik.
 final ownerNotificationSignatureProvider = Provider<String>((ref) {
   final bills =
       ref.watch(ownerBillsStreamProvider).asData?.value ?? const [];
@@ -136,7 +128,6 @@ final ownerNotificationSignatureProvider = Provider<String>((ref) {
   return [...pendingIds, ...activeComplaintIds].join(',');
 });
 
-/// True hanya jika ada notifikasi Pemilik yang belum dibuka.
 final ownerHasUnreadNotificationProvider = Provider<bool>((ref) {
   final sig = ref.watch(ownerNotificationSignatureProvider);
   if (sig.isEmpty) return false;

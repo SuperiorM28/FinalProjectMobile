@@ -4,7 +4,6 @@ import '../core/constants/app_statuses.dart';
 
 const Object _unset = Object();
 
-/// Model data pengguna aplikasi KosKu (`pemilik` atau `penghuni`).
 class UserModel {
   const UserModel({
     required this.uid,
@@ -20,7 +19,7 @@ class UserModel {
   final String name;
   final String email;
   final String? phone;
-  final String role; // 'pemilik' atau 'penghuni'
+  final String role;
   final String? roomId;
   final String? roomNumber;
 

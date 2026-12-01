@@ -1,6 +1,5 @@
 part of '../owner_home_screen.dart';
 
-// Widget Metric Summary Card 2x2
 class _MetricCard extends StatelessWidget {
   const _MetricCard({
     required this.icon,
@@ -53,7 +52,7 @@ class _MetricCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Row: Icon & Pill Badge
+
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -89,7 +88,6 @@ class _MetricCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-              // Title
               Text(
                 title,
                 style: const TextStyle(
@@ -102,7 +100,6 @@ class _MetricCard extends StatelessWidget {
               ),
               const SizedBox(height: 3),
 
-              // Big Value
               Text(
                 valueText,
                 style: TextStyle(
@@ -138,7 +135,6 @@ class _MetricCard extends StatelessWidget {
   }
 }
 
-// Widget Aksi Cepat Button
 class _QuickActionButton extends StatelessWidget {
   const _QuickActionButton({
     required this.icon,
@@ -217,7 +213,6 @@ class _QuickActionButton extends StatelessWidget {
   }
 }
 
-/// Tombol avatar profil seragam (Edit Profile & Keluar / Ganti Akun) untuk seluruh halaman pemilik.
 class OwnerProfileMenuButton extends ConsumerWidget {
   const OwnerProfileMenuButton({
     super.key,
@@ -317,7 +312,6 @@ class OwnerProfileMenuButton extends ConsumerWidget {
   }
 }
 
-/// Dialog Edit Profile Pemilik (tema biru & putih) yang bisa dipanggil dari semua halaman pemilik.
 Future<void> showOwnerEditProfileDialog(
   BuildContext context,
   WidgetRef ref,

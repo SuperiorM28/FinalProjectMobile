@@ -14,12 +14,10 @@ import '../../providers/rooms_provider.dart';
 import 'join_room_sheet.dart';
 import 'resident_info_dialog.dart';
 
-/// Menampilkan modal "Buat Laporan Keluhan Baru" sesuai desain referensi KosKu Resident.
 part 'widgets/resident_complaint_dialogs.dart';
 part 'widgets/resident_complaint_detail_dialog.dart';
 part 'widgets/resident_complaint_cards.dart';
 
-/// Layar "Keluhan Penghuni" (Pusat Bantuan Kost) sesuai desain referensi KosKu Resident.
 class ResidentComplaintsScreen extends ConsumerWidget {
   const ResidentComplaintsScreen({super.key});
 
@@ -68,7 +66,7 @@ class ResidentComplaintsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
-          // 1. Kartu Header Biru "Layanan Perbaikan"
+
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
@@ -185,7 +183,6 @@ class ResidentComplaintsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
 
-          // 2. Baris Tab Filter Status dengan Badge Angka
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -241,7 +238,6 @@ class ResidentComplaintsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
 
-          // 4. Daftar Kartu Tiket Keluhan
           allComplaintsAsync.when(
             loading: () => const Padding(
               padding: EdgeInsets.all(32),
@@ -334,4 +330,3 @@ class ResidentComplaintsScreen extends ConsumerWidget {
     );
   }
 }
-

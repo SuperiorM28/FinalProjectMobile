@@ -1,7 +1,5 @@
 part of '../resident_bills_screen.dart';
 
-/// Menampilkan modal "Unggah Bukti Bayar" sesuai desain referensi KosKu Resident.
-/// Dapat dipanggil dari halaman Beranda maupun halaman Tagihan Penghuni.
 Future<void> showResidentSubmitPaymentDialog(
   BuildContext context,
   WidgetRef ref,
@@ -48,7 +46,7 @@ Future<void> showResidentSubmitPaymentDialog(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 1. Header Modal
+
                     Row(
                       children: [
                         Container(
@@ -101,7 +99,6 @@ Future<void> showResidentSubmitPaymentDialog(
                     ),
                     const SizedBox(height: 16),
 
-                    // 2. Kotak Ringkasan Status & Total Ditransfer
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
@@ -162,7 +159,6 @@ Future<void> showResidentSubmitPaymentDialog(
                     ),
                     const SizedBox(height: 16),
 
-                    // 3. Tanggal Transfer
                     const Text(
                       'Tanggal Transfer',
                       style: TextStyle(
@@ -218,7 +214,6 @@ Future<void> showResidentSubmitPaymentDialog(
                     ),
                     const SizedBox(height: 16),
 
-                    // 4. Foto / File Bukti Transfer
                     const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -528,7 +523,6 @@ Future<void> showResidentSubmitPaymentDialog(
                     ],
                     const SizedBox(height: 16),
 
-                    // 5. Catatan Tambahan (Opsional)
                     const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -577,7 +571,6 @@ Future<void> showResidentSubmitPaymentDialog(
                     ),
                     const SizedBox(height: 20),
 
-                    // 6. Tombol Kirim Bukti Pembayaran
                     SizedBox(
                       height: 48,
                       child: FilledButton.icon(
@@ -722,4 +715,3 @@ class _UploadSourceChip extends StatelessWidget {
     );
   }
 }
-

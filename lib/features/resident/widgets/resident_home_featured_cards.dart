@@ -33,7 +33,6 @@ class _MonthlyBillFeaturedCard extends StatelessWidget {
         allUnpaidAreExtra ||
         (!hasMultipleMonthBills && (activeBill?.isAdditionalCharge ?? false));
 
-    // Hitung badge sisa hari / status tagihan
     String badgeText = 'Tidak Ada Tagihan';
     Color badgeBg = const Color(0xFFF1F5F9);
     Color badgeFg = const Color(0xFF475569);

@@ -11,7 +11,6 @@ import '../models/kos_settings_model.dart';
 import '../models/room_model.dart';
 import '../models/user_model.dart';
 
-/// Pengecualian khusus operasi database Cloud Firestore dalam Bahasa Indonesia.
 class FirestoreServiceException implements Exception {
   const FirestoreServiceException(this.message);
   final String message;
@@ -20,8 +19,6 @@ class FirestoreServiceException implements Exception {
   String toString() => message;
 }
 
-/// Layanan terpusat Cloud Firestore untuk pengelolaan kamar, onboarding kode undangan,
-/// tagihan bulanan, laporan keluhan, serta pengumuman kos.
 class FirestoreService {
   FirestoreService({FirebaseFirestore? firestore})
       : _firestore = firestore ?? FirebaseFirestore.instance;
@@ -40,7 +37,6 @@ class FirestoreService {
   CollectionReference<Map<String, dynamic>> get _announcementsRef =>
       _firestore.collection(FirestoreCollections.announcements);
 
-  /// Memperbarui data profil dasar pengguna (nama lengkap & nomor telepon).
   Future<void> updateUserProfile({
     required String uid,
     required String name,
@@ -58,7 +54,6 @@ class FirestoreService {
     });
   }
 
-  /// Menghasilkan kode undangan unik 6 karakter (contoh: `KOS-7H4K` -> `7H4K9P`).
   String generateInviteCode({int length = 6}) {
     final random = Random.secure();
     return List.generate(
@@ -67,8 +62,6 @@ class FirestoreService {
     ).join();
   }
 
-  /// Mengekstrak kode undangan murni baik dari input langsung (`7H4K9P`)
-  /// maupun dari payload QR KosKu (`KOSKU:ROOM:7H4K9P`).
   String normalizeInviteCode(String rawInput) {
     final trimmed = rawInput.trim().toUpperCase();
     if (trimmed.startsWith('KOSKU:ROOM:')) {
@@ -77,11 +70,6 @@ class FirestoreService {
     return trimmed;
   }
 
-  // ===========================================================================
-  // KAMAR (ROOMS) & ONBOARDING PENGHUNI
-  // ===========================================================================
-
-  /// Memantau daftar seluruh kamar terurut berdasarkan nomor kamar.
   Stream<List<RoomModel>> watchRooms() {
     return _roomsRef.snapshots().map((snapshot) {
       final rooms = snapshot.docs.map(RoomModel.fromFirestore).toList();
@@ -90,7 +78,6 @@ class FirestoreService {
     });
   }
 
-  /// Memantau detail satu kamar berdasarkan `roomId`.
   Stream<RoomModel?> watchRoomById(String roomId) {
     return _roomsRef.doc(roomId).snapshots().map((doc) {
       if (!doc.exists) return null;
@@ -98,7 +85,6 @@ class FirestoreService {
     });
   }
 
-  /// Menambahkan kamar baru oleh pemilik kos.
   Future<RoomModel> createRoom({
     String? kosId,
     String? kosName,
@@ -136,7 +122,6 @@ class FirestoreService {
     return room;
   }
 
-  /// Membuat banyak kamar sekaligus dalam satu batch Firestore (misal saat membuat properti kos baru).
   Future<void> createRoomsBatch({
     required String kosId,
     String? kosName,
@@ -171,7 +156,6 @@ class FirestoreService {
     );
   }
 
-  /// Menghapus kamar lama yang belum terhubung ke properti kos mana pun (`kosId == null`).
   Future<void> deleteLegacyRoomsWithoutKosId() async {
     final snap = await _roomsRef.get();
     final legacyDocs = snap.docs.where((d) {
@@ -193,12 +177,10 @@ class FirestoreService {
     await batch.commit();
   }
 
-  /// Memperbarui data kamar yang sudah ada.
   Future<void> updateRoom(RoomModel room) async {
     await _roomsRef.doc(room.id).update(room.toMap());
   }
 
-  /// Memperbarui kode undangan kamar kosong.
   Future<String> regenerateRoomInviteCode(String roomId) async {
     final newCode = generateInviteCode();
     await _roomsRef.doc(roomId).update(<String, dynamic>{
@@ -207,7 +189,6 @@ class FirestoreService {
     return newCode;
   }
 
-  /// Menghubungkan akun `penghuni` ke kamar menggunakan kode undangan / QR payload.
   Future<RoomModel> joinRoomByInviteCode({
     required UserModel resident,
     required String rawInviteCode,
@@ -269,7 +250,6 @@ class FirestoreService {
     return updatedRoom;
   }
 
-  /// Mengosongkan kamar (saat penghuni selesai masa sewa) dan melepaskan relasi kamar pada user.
   Future<void> vacateRoom(RoomModel room) async {
     final batch = _firestore.batch();
     batch.update(_roomsRef.doc(room.id), <String, dynamic>{
@@ -290,11 +270,6 @@ class FirestoreService {
     await batch.commit();
   }
 
-  // ===========================================================================
-  // TAGIHAN BULANAN (BILLS) & VERIFIKASI PEMBAYARAN
-  // ===========================================================================
-
-  /// Memantau seluruh tagihan (untuk Pemilik Kos), diurutkan terbaru lebih dulu.
   Stream<List<BillModel>> watchAllBills() {
     return _billsRef.snapshots().map((snapshot) {
       final bills = snapshot.docs.map(BillModel.fromFirestore).toList();
@@ -303,7 +278,6 @@ class FirestoreService {
     });
   }
 
-  /// Memantau daftar tagihan milik satu penghuni tertentu (tanpa butuh composite index).
   Stream<List<BillModel>> watchTenantBills(String tenantUid) {
     return _billsRef
         .where('tenantUid', isEqualTo: tenantUid)
@@ -315,7 +289,6 @@ class FirestoreService {
     });
   }
 
-  /// Menerbitkan tagihan baru untuk kamar yang sedang terisi.
   Future<BillModel> createBill({
     required RoomModel room,
     required String month,
@@ -351,7 +324,6 @@ class FirestoreService {
     return bill;
   }
 
-  /// Penghuni mengirim konfirmasi pembayaran beserta catatan/tautan bukti transfer.
   Future<void> submitBillPayment({
     required String billId,
     required String paymentNote,
@@ -373,7 +345,6 @@ class FirestoreService {
     });
   }
 
-  /// Pemilik kos memverifikasi pembayaran (`approve = true` -> `lunas`, `false` -> `belum_bayar`).
   Future<void> verifyBillPayment({
     required String billId,
     required bool approve,
@@ -391,11 +362,6 @@ class FirestoreService {
     }
   }
 
-  // ===========================================================================
-  // KELUHAN FASILITAS (COMPLAINTS)
-  // ===========================================================================
-
-  /// Memantau seluruh laporan keluhan (untuk Pemilik Kos), terbaru lebih dulu.
   Stream<List<ComplaintModel>> watchAllComplaints() {
     return _complaintsRef.snapshots().map((snapshot) {
       final items = snapshot.docs.map(ComplaintModel.fromFirestore).toList();
@@ -404,7 +370,6 @@ class FirestoreService {
     });
   }
 
-  /// Memantau laporan keluhan milik penghuni tertentu.
   Stream<List<ComplaintModel>> watchTenantComplaints(String tenantUid) {
     return _complaintsRef
         .where('tenantUid', isEqualTo: tenantUid)
@@ -416,7 +381,6 @@ class FirestoreService {
     });
   }
 
-  /// Penghuni membuat laporan keluhan baru berdasarkan kamar yang ditempati.
   Future<ComplaintModel> createComplaint({
     required UserModel resident,
     required String category,
@@ -452,7 +416,6 @@ class FirestoreService {
     return complaint;
   }
 
-  /// Pemilik kos memperbarui status penanganan keluhan (`menunggu`, `diproses`, `selesai`).
   Future<void> updateComplaintStatus({
     required String complaintId,
     required String newStatus,
@@ -468,13 +431,8 @@ class FirestoreService {
     });
   }
 
-  // ===========================================================================
-  // PENGUMUMAN / BROADCAST KOS (ANNOUNCEMENTS)
-  // ===========================================================================
-
   static const String _kosSettingsDocId = '__kos_settings__';
 
-  /// Memantau pengumuman kos terbaru untuk ditampilkan ke pemilik dan penghuni.
   Stream<List<AnnouncementModel>> watchAnnouncements() {
     return _announcementsRef.snapshots().map((snapshot) {
       final list = snapshot.docs
@@ -488,7 +446,6 @@ class FirestoreService {
     });
   }
 
-  /// Memantau pengaturan kos (tata tertib, kontak darurat, & metode bayar) secara real-time.
   Stream<KosSettingsModel> watchKosSettings() {
     return _announcementsRef.doc(_kosSettingsDocId).snapshots().map((doc) {
       if (!doc.exists) return KosSettingsModel.empty;
@@ -496,7 +453,6 @@ class FirestoreService {
     });
   }
 
-  /// Pemilik menyimpan/memperbarui tata tertib, kontak darurat, atau metode bayar kos.
   Future<void> saveKosSettings(KosSettingsModel settings) async {
     await _announcementsRef
         .doc(_kosSettingsDocId)
@@ -509,7 +465,6 @@ class FirestoreService {
     );
   }
 
-  /// Pemilik membuat pengumuman baru ke seluruh penghuni kos (atau pengingat khusus satu penghuni via `targetUid`).
   Future<AnnouncementModel> createAnnouncement({
     required String title,
     required String message,
@@ -532,7 +487,6 @@ class FirestoreService {
     return announcement;
   }
 
-  /// Pemilik memperbarui pengumuman/broadcast yang sudah pernah dikirim.
   Future<void> updateAnnouncement({
     required String announcementId,
     required String title,
@@ -546,7 +500,6 @@ class FirestoreService {
     });
   }
 
-  /// Pemilik menghapus pengumuman lama.
   Future<void> deleteAnnouncement(String announcementId) async {
     await _announcementsRef.doc(announcementId).delete();
   }

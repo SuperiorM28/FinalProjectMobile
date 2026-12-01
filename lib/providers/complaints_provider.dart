@@ -7,7 +7,6 @@ import '../models/complaint_model.dart';
 import '../models/user_model.dart';
 import 'auth_provider.dart';
 
-/// Memantau seluruh laporan keluhan untuk peran `pemilik`.
 final ownerComplaintsStreamProvider =
     StreamProvider<List<ComplaintModel>>((ref) {
   final user = ref.watch(currentUserProfileProvider).asData?.value;
@@ -17,7 +16,6 @@ final ownerComplaintsStreamProvider =
   return ref.watch(firestoreServiceProvider).watchAllComplaints();
 });
 
-/// Memantau daftar laporan keluhan milik `penghuni` yang sedang login.
 final residentComplaintsStreamProvider =
     StreamProvider<List<ComplaintModel>>((ref) {
   final user = ref.watch(currentUserProfileProvider).asData?.value;
@@ -27,7 +25,6 @@ final residentComplaintsStreamProvider =
   return ref.watch(firestoreServiceProvider).watchTenantComplaints(user.uid);
 });
 
-/// State filter status keluhan khusus layar Penghuni.
 class ResidentComplaintStatusFilterNotifier extends Notifier<String?> {
   @override
   String? build() => null;
@@ -40,21 +37,18 @@ final residentComplaintStatusFilterProvider =
   ResidentComplaintStatusFilterNotifier.new,
 );
 
-/// Jumlah keluhan aktif (`menunggu` / `diproses`) untuk badge navigasi Pemilik.
 final ownerActiveComplaintsBadgeProvider = Provider<int>((ref) {
   final items =
       ref.watch(ownerComplaintsStreamProvider).asData?.value ?? const [];
   return items.where((c) => c.status != ComplaintStatuses.selesai).length;
 });
 
-/// Jumlah keluhan aktif (`menunggu` / `diproses`) untuk badge navigasi Penghuni.
 final residentActiveComplaintsBadgeProvider = Provider<int>((ref) {
   final items =
       ref.watch(residentComplaintsStreamProvider).asData?.value ?? const [];
   return items.where((c) => c.status != ComplaintStatuses.selesai).length;
 });
 
-/// Controller Riverpod untuk pembuatan keluhan penghuni dan pembaruan status oleh pemilik.
 class ComplaintsController extends AsyncNotifier<void> {
   @override
   FutureOr<void> build() {}
