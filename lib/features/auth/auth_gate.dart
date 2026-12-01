@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_statuses.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/notification_service.dart';
 import '../owner/owner_home_screen.dart';
 import '../resident/resident_home_screen.dart';
 import 'login_screen.dart';
@@ -121,10 +122,25 @@ class _AuthGateState extends ConsumerState<AuthGate>
       if (prevUser == null && nextUser != null && _splashDismissed) {
         _replaySplashAfterAuth();
       }
+      if (nextUser == null) {
+        NotificationService.instance.unbindUserSession();
+      }
+    });
+
+    // Ikat sesi FCM & pemantau notifikasi sistem saat profil pengguna tersedia.
+    ref.listen(currentUserProfileProvider, (previous, next) {
+      final profile = next.asData?.value;
+      if (profile != null) {
+        NotificationService.instance.bindUserSession(profile);
+      }
     });
 
     final authAsync = ref.watch(authStateChangesProvider);
     final profileAsync = ref.watch(currentUserProfileProvider);
+    final activeProfile = profileAsync.asData?.value;
+    if (activeProfile != null) {
+      NotificationService.instance.bindUserSession(activeProfile);
+    }
 
     // Apabila sesi & durasi minimum sudah siap, mulai transisi keluar serentak.
     if (!_splashDismissed && _minHoldCompleted && !_exitStarted) {
