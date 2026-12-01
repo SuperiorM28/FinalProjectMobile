@@ -11,17 +11,20 @@ import '../../providers/rooms_provider.dart';
 
 Future<void> showOwnerCreateBillDialog(
   BuildContext context,
-  WidgetRef ref,
-) {
+  WidgetRef ref, {
+  String? kosId,
+}) {
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black54,
-    builder: (_) => const _OwnerCreateBillDialog(),
+    builder: (_) => _OwnerCreateBillDialog(kosId: kosId),
   );
 }
 
 class _OwnerCreateBillDialog extends ConsumerStatefulWidget {
-  const _OwnerCreateBillDialog();
+  const _OwnerCreateBillDialog({this.kosId});
+
+  final String? kosId;
 
   @override
   ConsumerState<_OwnerCreateBillDialog> createState() =>
@@ -115,7 +118,12 @@ class _OwnerCreateBillDialogState
     final allRooms =
         ref.watch(roomsStreamProvider).asData?.value ?? const <RoomModel>[];
     final occupiedRooms = allRooms
-        .where((r) => r.isOccupied && (r.tenantUid?.isNotEmpty ?? false))
+        .where(
+          (r) =>
+              (widget.kosId == null || r.kosId == widget.kosId) &&
+              r.isOccupied &&
+              (r.tenantUid?.isNotEmpty ?? false),
+        )
         .toList();
 
     if (_selectedRoom == null && occupiedRooms.isNotEmpty) {

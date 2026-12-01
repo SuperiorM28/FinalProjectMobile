@@ -9,18 +9,20 @@ import '../../providers/announcements_provider.dart';
 Future<void> showOwnerCreateAnnouncementDialog(
   BuildContext context,
   WidgetRef ref, {
+  String? kosId,
   String kosName = 'Kos Saya',
 }) {
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black54,
-    builder: (_) => _OwnerBroadcastDialog(kosName: kosName),
+    builder: (_) => _OwnerBroadcastDialog(kosId: kosId, kosName: kosName),
   );
 }
 
 class _OwnerBroadcastDialog extends ConsumerStatefulWidget {
-  const _OwnerBroadcastDialog({required this.kosName});
+  const _OwnerBroadcastDialog({this.kosId, required this.kosName});
 
+  final String? kosId;
   final String kosName;
 
   @override
@@ -119,6 +121,7 @@ class _OwnerBroadcastDialogState extends ConsumerState<_OwnerBroadcastDialog> {
         title: _titleController.text,
         message: _messageController.text,
         category: _selectedCategory,
+        kosId: widget.kosId,
       );
     }
 
@@ -170,12 +173,64 @@ class _OwnerBroadcastDialogState extends ConsumerState<_OwnerBroadcastDialog> {
     );
   }
 
+  Future<void> _deleteAllBroadcasts(List<AnnouncementModel> broadcasts) async {
+    if (broadcasts.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text(
+          'Hapus Semua Broadcast?',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          'Semua ${broadcasts.length} pengumuman pada ${widget.kosName} akan dihapus dari papan pengumuman penghuni.',
+          style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Hapus Semua'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final notifier = ref.read(announcementsControllerProvider.notifier);
+    var deletedCount = 0;
+    for (final item in broadcasts) {
+      final ok = await notifier.deleteAnnouncement(item.id);
+      if (ok) deletedCount++;
+    }
+    if (!mounted) return;
+    _cancelEdit();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$deletedCount broadcast berhasil dihapus.'),
+        backgroundColor: AppColors.success,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final allAnnouncements =
         ref.watch(announcementsStreamProvider).asData?.value ?? const [];
-    final broadcasts =
-        allAnnouncements.where((a) => a.targetUid == null).toList();
+    final broadcasts = allAnnouncements
+        .where(
+          (a) =>
+              a.targetUid == null &&
+              (widget.kosId == null || a.kosId == widget.kosId),
+        )
+        .toList();
     final maxHeight = MediaQuery.of(context).size.height * 0.86;
 
     return Dialog(
@@ -529,98 +584,147 @@ class _OwnerBroadcastDialogState extends ConsumerState<_OwnerBroadcastDialog> {
       );
     }
 
-    return ListView.separated(
-      shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-      itemCount: broadcasts.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (_, index) {
-        final item = broadcasts[index];
-        return Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      item.category,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1D4ED8),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      DateFormatter.formatDate(item.createdAt),
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Edit Broadcast',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    onPressed: () => _startEdit(item),
-                    icon: const Icon(
-                      Icons.edit_outlined,
-                      size: 18,
-                      color: Color(0xFF1D4ED8),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    tooltip: 'Hapus Broadcast',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    onPressed: () => _deleteBroadcast(item),
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
-                      size: 18,
-                      color: Color(0xFFDC2626),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
               Text(
-                item.title,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                item.message,
+                '${broadcasts.length} Pengumuman Aktif',
                 style: const TextStyle(
                   fontSize: 12,
+                  fontWeight: FontWeight.w700,
                   color: Color(0xFF475569),
-                  height: 1.4,
+                ),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => _deleteAllBroadcasts(broadcasts),
+                icon: const Icon(
+                  Icons.delete_sweep_outlined,
+                  size: 16,
+                  color: Color(0xFFDC2626),
+                ),
+                label: const Text(
+                  'Hapus Semua',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFDC2626),
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
             ],
           ),
-        );
-      },
+        ),
+        Flexible(
+          child: ListView.separated(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            itemCount: broadcasts.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (_, index) {
+              final item = broadcasts[index];
+              return Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            item.category,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1D4ED8),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            DateFormatter.formatDate(item.createdAt),
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Edit Broadcast',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: () => _startEdit(item),
+                          icon: const Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: Color(0xFF1D4ED8),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: 'Hapus Broadcast',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: () => _deleteBroadcast(item),
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                            color: Color(0xFFDC2626),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      item.title,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      item.message,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF475569),
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

@@ -181,14 +181,6 @@ class FirestoreService {
     await _roomsRef.doc(room.id).update(room.toMap());
   }
 
-  Future<String> regenerateRoomInviteCode(String roomId) async {
-    final newCode = generateInviteCode();
-    await _roomsRef.doc(roomId).update(<String, dynamic>{
-      'inviteCode': newCode,
-    });
-    return newCode;
-  }
-
   Future<RoomModel> joinRoomByInviteCode({
     required UserModel resident,
     required String rawInviteCode,
@@ -317,6 +309,8 @@ class FirestoreService {
       dueDate: dueDate,
       status: BillStatuses.belumBayar,
       paymentNote:
+          (cleanedNote == null || cleanedNote.isEmpty) ? null : cleanedNote,
+      billTitle:
           (cleanedNote == null || cleanedNote.isEmpty) ? null : cleanedNote,
       isExtraBill: isExtraBill,
     );
@@ -470,9 +464,11 @@ class FirestoreService {
     required String message,
     required String category,
     String? targetUid,
+    String? kosId,
   }) async {
     final docRef = _announcementsRef.doc();
     final cleanedTarget = targetUid?.trim();
+    final cleanedKosId = kosId?.trim();
     final announcement = AnnouncementModel(
       id: docRef.id,
       title: title.trim(),
@@ -482,6 +478,8 @@ class FirestoreService {
       targetUid: (cleanedTarget == null || cleanedTarget.isEmpty)
           ? null
           : cleanedTarget,
+      kosId:
+          (cleanedKosId == null || cleanedKosId.isEmpty) ? null : cleanedKosId,
     );
     await docRef.set(announcement.toMap());
     return announcement;

@@ -56,17 +56,6 @@ class RoomsController extends AsyncNotifier<void> {
     return !state.hasError;
   }
 
-  Future<String?> regenerateInviteCode(String roomId) async {
-    String? generated;
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      generated = await ref
-          .read(firestoreServiceProvider)
-          .regenerateRoomInviteCode(roomId);
-    });
-    return state.hasError ? null : generated;
-  }
-
   Future<RoomModel?> joinRoomByInviteCode({
     required UserModel resident,
     required String inviteCode,

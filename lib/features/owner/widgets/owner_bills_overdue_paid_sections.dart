@@ -99,11 +99,13 @@ extension _OwnerBillsOverduePaidSections on _OwnerBillsScreenState {
                               ),
                             ),
                             Text(
-                              'Kamar ${bill.roomNumber} • Periode ${bill.month}',
+                              'Kamar ${bill.roomNumber} • ${bill.displayBillTitle}',
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: Color(0xFF64748B),
                               ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -150,7 +152,7 @@ extension _OwnerBillsOverduePaidSections on _OwnerBillsScreenState {
                           .createAnnouncement(
                             title: 'Pengingat Tagihan Kamar ${bill.roomNumber}',
                             message:
-                                'Halo $tenant, tagihan sewa periode ${bill.month} sebesar ${CurrencyFormatter.formatRupiah(bill.amount)} belum dibayar. Mohon segera lakukan pembayaran melalui aplikasi KosKu.',
+                                'Halo $tenant, tagihan ${bill.displayBillTitle} sebesar ${CurrencyFormatter.formatRupiah(bill.amount)} belum dibayar. Mohon segera lakukan pembayaran melalui aplikasi KosKu.',
                             category: 'Info Tagihan',
                             targetUid: bill.tenantUid,
                           );
@@ -342,11 +344,13 @@ extension _OwnerBillsOverduePaidSections on _OwnerBillsScreenState {
                               ),
                             ),
                             Text(
-                              'Periode ${paidBill.month} • $paidDateStr',
+                              '${paidBill.displayBillTitle} • $paidDateStr',
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: Color(0xFF64748B),
                               ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -398,42 +402,53 @@ extension _OwnerBillsOverduePaidSections on _OwnerBillsScreenState {
                           color: Color(0xFF94A3B8),
                         ),
                       ),
-                      InkWell(
-                        onTap: () => _showReceiptImageViewer(
-                          context,
-                          proofUrl: paidBill.proofUrl,
-                        ),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
+                      if (paidBill.proofUrl != null &&
+                          paidBill.proofUrl!.trim().isNotEmpty)
+                        InkWell(
+                          onTap: () => _showReceiptImageViewer(
+                            context,
+                            proofUrl: paidBill.proofUrl,
                           ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.receipt_long_outlined,
-                                size: 13,
-                                color: Color(0xFF1D4ED8),
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                'Lihat Bukti',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEFF6FF),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.receipt_long_outlined,
+                                  size: 13,
                                   color: Color(0xFF1D4ED8),
                                 ),
-                              ),
-                            ],
+                                SizedBox(width: 4),
+                                Text(
+                                  'Lihat Bukti',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1D4ED8),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else
+                        const Text(
+                          'Tanpa Bukti Foto',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF94A3B8),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ],

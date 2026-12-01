@@ -16,6 +16,7 @@ class BillModel {
     required this.dueDate,
     required this.status,
     this.paymentNote,
+    this.billTitle,
     this.proofUrl,
     this.paidAt,
     this.isExtraBill = false,
@@ -31,12 +32,17 @@ class BillModel {
   final DateTime dueDate;
   final String status;
   final String? paymentNote;
+  final String? billTitle;
   final String? proofUrl;
   final DateTime? paidAt;
   final bool isExtraBill;
 
   bool get isAdditionalCharge {
     if (isExtraBill) return true;
+    final title = billTitle?.trim() ?? '';
+    if (title.isNotEmpty && !title.startsWith('Sewa bulanan otomatis')) {
+      return true;
+    }
     final note = paymentNote?.trim() ?? '';
     if (status == BillStatuses.belumBayar &&
         note.isNotEmpty &&
@@ -47,11 +53,32 @@ class BillModel {
   }
 
   String get displayExtraTitle {
+    final title = billTitle?.trim() ?? '';
+    if (title.isNotEmpty && !title.startsWith('Sewa bulanan otomatis')) {
+      return title;
+    }
     final note = paymentNote?.trim() ?? '';
     if (status == BillStatuses.belumBayar && note.isNotEmpty) {
       return note;
     }
     return 'Tagihan';
+  }
+
+  String get displayBillTitle {
+    final title = billTitle?.trim() ?? '';
+    if (title.isNotEmpty && !title.startsWith('Sewa bulanan otomatis')) {
+      return title;
+    }
+    final note = paymentNote?.trim() ?? '';
+    if (status == BillStatuses.belumBayar &&
+        note.isNotEmpty &&
+        !note.startsWith('Sewa bulanan otomatis')) {
+      return note;
+    }
+    if (isAdditionalCharge) {
+      return 'Tagihan Tambahan';
+    }
+    return 'Sewa Bulanan';
   }
 
   static DateTime _parseDateTime(dynamic value, {DateTime? fallback}) {
@@ -77,6 +104,7 @@ class BillModel {
   factory BillModel.fromMap(Map<String, dynamic> map, {String? id}) {
     final rawTenantName = map['tenantName']?.toString().trim();
     final rawPaymentNote = map['paymentNote']?.toString().trim();
+    final rawBillTitle = map['billTitle']?.toString().trim();
     final rawProofUrl = map['proofUrl']?.toString().trim();
     final rawStatus = map['status']?.toString().trim();
     final rawAmount = map['amount'];
@@ -107,6 +135,9 @@ class BillModel {
       paymentNote: (rawPaymentNote == null || rawPaymentNote.isEmpty)
           ? null
           : rawPaymentNote,
+      billTitle: (rawBillTitle == null || rawBillTitle.isEmpty)
+          ? null
+          : rawBillTitle,
       proofUrl:
           (rawProofUrl == null || rawProofUrl.isEmpty) ? null : rawProofUrl,
       paidAt: _parseNullableDateTime(map['paidAt']),
@@ -131,6 +162,7 @@ class BillModel {
       'dueDate': Timestamp.fromDate(dueDate),
       'status': status,
       'paymentNote': paymentNote,
+      'billTitle': billTitle,
       'proofUrl': proofUrl,
       'paidAt': paidAt != null ? Timestamp.fromDate(paidAt!) : null,
       'isExtraBill': isExtraBill,
@@ -148,6 +180,7 @@ class BillModel {
     DateTime? dueDate,
     String? status,
     Object? paymentNote = _unset,
+    Object? billTitle = _unset,
     Object? proofUrl = _unset,
     Object? paidAt = _unset,
     bool? isExtraBill,
@@ -167,6 +200,9 @@ class BillModel {
       paymentNote: identical(paymentNote, _unset)
           ? this.paymentNote
           : paymentNote as String?,
+      billTitle: identical(billTitle, _unset)
+          ? this.billTitle
+          : billTitle as String?,
       proofUrl:
           identical(proofUrl, _unset) ? this.proofUrl : proofUrl as String?,
       paidAt: identical(paidAt, _unset) ? this.paidAt : paidAt as DateTime?,

@@ -336,6 +336,7 @@ extension _OwnerDashboardSections on _OwnerDashboardTab {
                 onTap: () => showOwnerCreateAnnouncementDialog(
                   context,
                   ref,
+                  kosId: currentProperty.id,
                   kosName: currentProperty.name,
                 ),
               ),

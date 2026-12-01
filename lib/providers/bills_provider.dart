@@ -45,13 +45,6 @@ final filteredResidentBillsProvider =
   });
 });
 
-final ownerPendingBillsBadgeProvider = Provider<int>((ref) {
-  final bills = ref.watch(ownerBillsStreamProvider).asData?.value ?? const [];
-  return bills
-      .where((b) => b.status == BillStatuses.menungguVerifikasi)
-      .length;
-});
-
 final residentUnpaidBillsBadgeProvider = Provider<int>((ref) {
   final bills =
       ref.watch(residentBillsStreamProvider).asData?.value ?? const [];

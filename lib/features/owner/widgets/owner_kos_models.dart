@@ -113,6 +113,7 @@ class KosPropertyItem {
 
 class _OwnerNotificationItem {
   const _OwnerNotificationItem({
+    required this.id,
     required this.type,
     required this.title,
     required this.subtitle,
@@ -122,6 +123,7 @@ class _OwnerNotificationItem {
     required this.targetTab,
   });
 
+  final String id;
   final String type;
   final String title;
   final String subtitle;

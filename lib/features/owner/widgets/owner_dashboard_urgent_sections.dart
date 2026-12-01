@@ -125,17 +125,17 @@ extension _OwnerDashboardUrgentSections on _OwnerDashboardTab {
     WidgetRef ref, {
     BillModel? pendingBill,
   }) {
-    final roomNumber = pendingBill?.roomNumber ?? '204';
-    final tenantName = pendingBill?.tenantName ?? 'Andi Pratama';
+    final roomNumber = pendingBill?.roomNumber ?? '-';
+    final tenantName = pendingBill?.tenantName ?? 'Penghuni';
     final amountText = pendingBill != null
         ? CurrencyFormatter.formatRupiah(pendingBill.amount)
-        : 'Rp 1.500.000';
+        : 'Rp 0';
     final noteText =
-        pendingBill?.paymentNote ?? 'Transfer Bank BCA • $amountText';
-    final fileName = 'BCA_Trf_${roomNumber}_${tenantName.split(' ').first}.jpg';
-    final periodText = pendingBill != null
-        ? 'Sewa Periode ${pendingBill.month}'
-        : 'Sewa Periode Nov - Des 2024';
+        pendingBill?.paymentNote ?? 'Menunggu verifikasi • $amountText';
+    final hasProof =
+        pendingBill?.proofUrl != null && pendingBill!.proofUrl!.trim().isNotEmpty;
+    final fileName = hasProof ? 'Bukti Pembayaran' : 'Tanpa Bukti Foto';
+    final periodText = pendingBill?.displayBillTitle ?? 'Tagihan';
 
     return Container(
       decoration: BoxDecoration(

@@ -141,22 +141,35 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
   void openNotificationsSheet(BuildContext context, WidgetRef ref) {
     final sig = ref.read(ownerNotificationSignatureProvider);
     ref.read(ownerSeenNotificationProvider.notifier).markSeen(sig);
-    final bills = ref.read(ownerBillsStreamProvider).asData?.value ?? const [];
+    final allRooms = ref.read(roomsStreamProvider).asData?.value ?? const [];
+    final kosRoomIds = allRooms
+        .where((r) => r.kosId == currentProperty.id)
+        .map((r) => r.id)
+        .toSet();
+    final bills = (ref.read(ownerBillsStreamProvider).asData?.value ?? const [])
+        .where((b) => kosRoomIds.contains(b.roomId))
+        .toList();
     final complaints =
-        ref.read(ownerComplaintsStreamProvider).asData?.value ?? const [];
+        (ref.read(ownerComplaintsStreamProvider).asData?.value ?? const [])
+            .where((c) => kosRoomIds.contains(c.roomId))
+            .toList();
 
+    final dismissedIds = ref.read(ownerDismissedNotificationsProvider);
     final List<_OwnerNotificationItem> items = [];
 
     final pendingBills = bills
         .where((b) => b.status == BillStatuses.menungguVerifikasi)
         .toList();
     for (final b in pendingBills) {
+      final notifId = 'b:${b.id}';
+      if (dismissedIds.contains(notifId)) continue;
       items.add(
         _OwnerNotificationItem(
+          id: notifId,
           type: 'pembayaran',
           title: 'Pembayaran Masuk • Kamar ${b.roomNumber}',
           subtitle:
-              '${b.tenantName ?? 'Penghuni'} mengirim bukti bayar ${CurrencyFormatter.formatRupiah(b.amount)} (${b.month}).',
+              '${b.tenantName ?? 'Penghuni'} mengirim bukti bayar ${CurrencyFormatter.formatRupiah(b.amount)} (${b.displayBillTitle}).',
           timeLabel: 'Baru saja',
           badgeLabel: 'Perlu Verifikasi',
           isUrgent: false,
@@ -168,10 +181,13 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
     final activeComplaints =
         complaints.where((c) => c.status != ComplaintStatuses.selesai).toList();
     for (final c in activeComplaints) {
+      final notifId = 'c:${c.id}';
+      if (dismissedIds.contains(notifId)) continue;
       final isDarurat = c.urgency == ComplaintUrgencies.darurat ||
           c.urgency == ComplaintUrgencies.tinggi;
       items.add(
         _OwnerNotificationItem(
+          id: notifId,
           type: 'keluhan',
           title: 'Keluhan • Kamar ${c.roomNumber} (${c.tenantName ?? 'Penghuni'})',
           subtitle: '${c.title} — ${c.description}',
@@ -250,6 +266,40 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
                                 ),
                               ),
                               const Spacer(),
+                              if (items.isNotEmpty)
+                                TextButton.icon(
+                                  onPressed: () {
+                                    ref
+                                        .read(
+                                          ownerDismissedNotificationsProvider
+                                              .notifier,
+                                        )
+                                        .dismissAll(items.map((e) => e.id));
+                                    setSheetState(() => items.clear());
+                                  },
+                                  icon: const Icon(
+                                    Icons.delete_sweep_outlined,
+                                    size: 16,
+                                    color: Color(0xFFDC2626),
+                                  ),
+                                  label: const Text(
+                                    'Hapus Semua',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                ),
                               IconButton(
                                 icon: const Icon(Icons.close, size: 20),
                                 color: const Color(0xFF64748B),
@@ -440,6 +490,40 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
                                                                         .white
                                                                     : const Color(
                                                                         0xFFEA580C)),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 4),
+                                                      InkWell(
+                                                        onTap: () {
+                                                          ref
+                                                              .read(
+                                                                ownerDismissedNotificationsProvider
+                                                                    .notifier,
+                                                              )
+                                                              .dismiss(notif.id);
+                                                          setSheetState(() {
+                                                            items.removeWhere(
+                                                              (e) =>
+                                                                  e.id ==
+                                                                  notif.id,
+                                                            );
+                                                          });
+                                                        },
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                          6,
+                                                        ),
+                                                        child: const Padding(
+                                                          padding:
+                                                              EdgeInsets.all(2),
+                                                          child: Icon(
+                                                            Icons
+                                                                .delete_outline_rounded,
+                                                            size: 16,
+                                                            color: Color(
+                                                              0xFFDC2626,
+                                                            ),
                                                           ),
                                                         ),
                                                       ),

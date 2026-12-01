@@ -116,7 +116,7 @@ class _RoomManagementCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${item.roomType} • ${item.facilities}',
+                      item.roomType,
                       style: const TextStyle(
                         fontSize: 11,
                         color: Color(0xFF64748B),

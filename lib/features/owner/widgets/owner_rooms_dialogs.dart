@@ -314,7 +314,7 @@ extension _OwnerRoomsDialogs on _OwnerRoomsScreenState {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${CurrencyFormatter.formatRupiah(item.monthlyPrice)}/bln • ${item.floorShort}',
+                            '${CurrencyFormatter.formatRupiah(item.monthlyPrice)}/bln',
                             style: const TextStyle(
                               fontSize: 11,
                               color: Color(0xFF64748B),
