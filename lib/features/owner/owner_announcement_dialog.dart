@@ -9,18 +9,20 @@ import '../../providers/announcements_provider.dart';
 Future<void> showOwnerCreateAnnouncementDialog(
   BuildContext context,
   WidgetRef ref, {
+  String? kosId,
   String kosName = 'Kos Saya',
 }) {
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black54,
-    builder: (_) => _OwnerBroadcastDialog(kosName: kosName),
+    builder: (_) => _OwnerBroadcastDialog(kosId: kosId, kosName: kosName),
   );
 }
 
 class _OwnerBroadcastDialog extends ConsumerStatefulWidget {
-  const _OwnerBroadcastDialog({required this.kosName});
+  const _OwnerBroadcastDialog({this.kosId, required this.kosName});
 
+  final String? kosId;
   final String kosName;
 
   @override
@@ -119,6 +121,7 @@ class _OwnerBroadcastDialogState extends ConsumerState<_OwnerBroadcastDialog> {
         title: _titleController.text,
         message: _messageController.text,
         category: _selectedCategory,
+        kosId: widget.kosId,
       );
     }
 
@@ -174,8 +177,13 @@ class _OwnerBroadcastDialogState extends ConsumerState<_OwnerBroadcastDialog> {
   Widget build(BuildContext context) {
     final allAnnouncements =
         ref.watch(announcementsStreamProvider).asData?.value ?? const [];
-    final broadcasts =
-        allAnnouncements.where((a) => a.targetUid == null).toList();
+    final broadcasts = allAnnouncements
+        .where(
+          (a) =>
+              a.targetUid == null &&
+              (widget.kosId == null || a.kosId == widget.kosId),
+        )
+        .toList();
     final maxHeight = MediaQuery.of(context).size.height * 0.86;
 
     return Dialog(

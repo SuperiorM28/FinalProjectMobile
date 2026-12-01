@@ -20,7 +20,9 @@ Future<void> showOwnerAddOrEditRoomDialog(
         : '',
   );
 
-  String selectedType = existingRoom?.roomType ?? 'Standard';
+  final typeController = TextEditingController(
+    text: existingRoom?.roomType ?? '',
+  );
   bool isSaving = false;
 
   await showDialog<void>(
@@ -218,18 +220,17 @@ Future<void> showOwnerAddOrEditRoomDialog(
                       ],
                     ),
                     const SizedBox(height: 6),
-                    DropdownButtonFormField<String>(
-                      initialValue: ['Standard', 'Deluxe', 'VIP']
-                              .contains(selectedType)
-                          ? selectedType
-                          : 'Standard',
-                      dropdownColor: Colors.white,
+                    TextFormField(
+                      controller: typeController,
+                      textCapitalization: TextCapitalization.words,
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF1E293B),
                       ),
                       decoration: InputDecoration(
+                        hintText: 'Contoh: Standard, Deluxe, VIP',
+                        hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
                         prefixIcon: const Icon(
                           Icons.bed_outlined,
                           size: 18,
@@ -257,19 +258,9 @@ Future<void> showOwnerAddOrEditRoomDialog(
                           ),
                         ),
                       ),
-                      items: ['Standard', 'Deluxe', 'VIP']
-                          .map(
-                            (type) => DropdownMenuItem<String>(
-                              value: type,
-                              child: Text(type),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setDialogState(() => selectedType = val);
-                        }
-                      },
+                      validator: (val) => (val == null || val.trim().isEmpty)
+                          ? 'Tipe kamar wajib diisi.'
+                          : null,
                     ),
                     const SizedBox(height: 14),
 
@@ -367,13 +358,14 @@ Future<void> showOwnerAddOrEditRoomDialog(
                                 final controller =
                                     ref.read(roomsControllerProvider.notifier);
 
+                                final cleanedType = typeController.text.trim();
                                 bool ok;
                                 if (existingRoom == null) {
                                   ok = await controller.createRoom(
                                     kosId: kosId,
                                     kosName: kosName,
                                     roomNumber: numberController.text,
-                                    roomType: selectedType,
+                                    roomType: cleanedType,
                                     floor: floorController.text,
                                     monthlyPrice: price,
                                     status: RoomStatuses.kosong,
@@ -384,7 +376,7 @@ Future<void> showOwnerAddOrEditRoomDialog(
                                   ok = await controller.updateRoom(
                                     existingRoom.copyWith(
                                       roomNumber: numberController.text.trim(),
-                                      roomType: selectedType,
+                                      roomType: cleanedType,
                                       floor: cleanedFloor.isEmpty
                                           ? null
                                           : cleanedFloor,

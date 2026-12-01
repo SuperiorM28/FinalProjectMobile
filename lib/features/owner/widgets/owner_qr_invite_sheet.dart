@@ -12,8 +12,8 @@ extension _OwnerQrInviteSheet on _OwnerDashboardTab {
         .map(
           (r) => _QrRoomOption(
             roomNumber: r.roomNumber,
-            floorLabel: '${r.floor ?? 'Lantai 1'} • Siap Huni',
-            specLabel: 'Tipe ${r.roomType} • AC, KM Dalam',
+            floorLabel: 'Siap Huni',
+            specLabel: 'Tipe ${r.roomType}',
             monthlyPrice: r.monthlyPrice,
             inviteCode: r.inviteCode ?? 'KOS-${r.roomNumber}',
           ),

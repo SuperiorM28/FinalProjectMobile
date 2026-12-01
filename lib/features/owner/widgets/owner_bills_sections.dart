@@ -14,12 +14,6 @@ extension _OwnerBillsSections on _OwnerBillsScreenState {
       );
     }
 
-    final firstBill = pendingBills.first;
-    final roomNumber = firstBill.roomNumber;
-    final tenantName = firstBill.tenantName ?? 'Penghuni';
-    final amount = firstBill.amount;
-    final period = firstBill.month;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -41,22 +35,29 @@ extension _OwnerBillsSections on _OwnerBillsScreenState {
             ),
             const Spacer(),
             Text(
-              '${pendingBills.isNotEmpty ? pendingBills.length : 1} transaksi',
+              '${pendingBills.length} transaksi',
               style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
             ),
           ],
         ),
         const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        ...pendingBills.map((firstBill) {
+          final roomNumber = firstBill.roomNumber;
+          final tenantName = firstBill.tenantName ?? 'Penghuni';
+          final amount = firstBill.amount;
+          final period = firstBill.month;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
               Row(
                 children: [
                   Container(
@@ -90,7 +91,7 @@ extension _OwnerBillsSections on _OwnerBillsScreenState {
                           ),
                         ),
                         Text(
-                          'Kamar $roomNumber • Standard (AC, KM Luar)',
+                          'Kamar $roomNumber',
                           style: const TextStyle(
                             fontSize: 11,
                             color: Color(0xFF64748B),
@@ -384,7 +385,9 @@ extension _OwnerBillsSections on _OwnerBillsScreenState {
               ),
             ],
           ),
-        ),
+            ),
+          );
+        }),
       ],
     );
   }

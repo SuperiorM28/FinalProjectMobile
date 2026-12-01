@@ -470,9 +470,11 @@ class FirestoreService {
     required String message,
     required String category,
     String? targetUid,
+    String? kosId,
   }) async {
     final docRef = _announcementsRef.doc();
     final cleanedTarget = targetUid?.trim();
+    final cleanedKosId = kosId?.trim();
     final announcement = AnnouncementModel(
       id: docRef.id,
       title: title.trim(),
@@ -482,6 +484,8 @@ class FirestoreService {
       targetUid: (cleanedTarget == null || cleanedTarget.isEmpty)
           ? null
           : cleanedTarget,
+      kosId:
+          (cleanedKosId == null || cleanedKosId.isEmpty) ? null : cleanedKosId,
     );
     await docRef.set(announcement.toMap());
     return announcement;

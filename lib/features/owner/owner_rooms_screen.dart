@@ -734,11 +734,7 @@ class _OwnerRoomsScreenState extends ConsumerState<OwnerRoomsScreen> {
           roomNumber: r.roomNumber,
           floorShort: floorShort,
           roomType: r.roomType,
-          facilities: r.roomType == 'Deluxe'
-              ? 'AC, KM Dalam'
-              : (r.roomType == 'VIP'
-                  ? 'Balkon, Water Heater'
-                  : 'AC, KM Luar'),
+          facilities: '',
           status: r.status,
           monthlyPrice: r.monthlyPrice,
           tenantName: r.tenantName,

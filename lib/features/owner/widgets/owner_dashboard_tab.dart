@@ -26,9 +26,15 @@ class _OwnerDashboardTab extends ConsumerWidget {
     final allRooms = ref.watch(roomsStreamProvider).asData?.value ?? const [];
     final rooms =
         allRooms.where((r) => r.kosId == currentProperty.id).toList();
-    final bills = ref.watch(ownerBillsStreamProvider).asData?.value ?? const [];
-    final complaints =
+    final kosRoomIds = rooms.map((r) => r.id).toSet();
+    final allBills =
+        ref.watch(ownerBillsStreamProvider).asData?.value ?? const [];
+    final bills =
+        allBills.where((b) => kosRoomIds.contains(b.roomId)).toList();
+    final allComplaints =
         ref.watch(ownerComplaintsStreamProvider).asData?.value ?? const [];
+    final complaints =
+        allComplaints.where((c) => kosRoomIds.contains(c.roomId)).toList();
 
     final totalRooms = rooms.length;
     final occupiedRooms =

@@ -7,6 +7,7 @@ import '../models/announcement_model.dart';
 import 'auth_provider.dart';
 import 'bills_provider.dart';
 import 'complaints_provider.dart';
+import 'rooms_provider.dart';
 
 final announcementsStreamProvider =
     StreamProvider<List<AnnouncementModel>>((ref) {
@@ -22,6 +23,7 @@ class AnnouncementsController extends AsyncNotifier<void> {
     required String message,
     required String category,
     String? targetUid,
+    String? kosId,
   }) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
@@ -30,6 +32,7 @@ class AnnouncementsController extends AsyncNotifier<void> {
             message: message,
             category: category,
             targetUid: targetUid,
+            kosId: kosId,
           );
     });
     return !state.hasError;
@@ -89,8 +92,16 @@ final ownerSeenNotificationProvider =
 final residentBroadcastsProvider = Provider<List<AnnouncementModel>>((ref) {
   final user = ref.watch(currentUserProfileProvider).asData?.value;
   if (user == null || !user.hasRoom) return const [];
+  final room = ref.watch(residentRoomProvider).asData?.value;
+  final roomKosId = room?.kosId;
   final all = ref.watch(announcementsStreamProvider).asData?.value ?? const [];
-  return all.where((a) => a.targetUid == null).toList();
+  return all.where((a) {
+    if (a.targetUid != null) return false;
+    if (roomKosId != null && roomKosId.isNotEmpty) {
+      return a.kosId == roomKosId;
+    }
+    return a.kosId == null;
+  }).toList();
 });
 
 final residentPersonalNotificationsProvider =

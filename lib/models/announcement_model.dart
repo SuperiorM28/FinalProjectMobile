@@ -8,6 +8,7 @@ class AnnouncementModel {
     required this.category,
     required this.createdAt,
     this.targetUid,
+    this.kosId,
   });
 
   final String id;
@@ -17,6 +18,7 @@ class AnnouncementModel {
   final DateTime createdAt;
 
   final String? targetUid;
+  final String? kosId;
 
   static DateTime _parseDateTime(dynamic value) {
     if (value is Timestamp) return value.toDate();
@@ -30,6 +32,7 @@ class AnnouncementModel {
 
   factory AnnouncementModel.fromMap(Map<String, dynamic> map, {String? id}) {
     final rawTarget = map['targetUid']?.toString().trim();
+    final rawKosId = map['kosId']?.toString().trim();
     return AnnouncementModel(
       id: (id ?? map['id']?.toString() ?? '').trim(),
       title: (map['title']?.toString() ?? '').trim(),
@@ -38,6 +41,7 @@ class AnnouncementModel {
       createdAt: _parseDateTime(map['createdAt']),
       targetUid:
           (rawTarget == null || rawTarget.isEmpty) ? null : rawTarget,
+      kosId: (rawKosId == null || rawKosId.isEmpty) ? null : rawKosId,
     );
   }
 
@@ -56,6 +60,7 @@ class AnnouncementModel {
       'category': category,
       'createdAt': Timestamp.fromDate(createdAt),
       if (targetUid != null && targetUid!.isNotEmpty) 'targetUid': targetUid,
+      if (kosId != null && kosId!.isNotEmpty) 'kosId': kosId,
     };
   }
 
@@ -66,6 +71,7 @@ class AnnouncementModel {
     String? category,
     DateTime? createdAt,
     String? targetUid,
+    String? kosId,
   }) {
     return AnnouncementModel(
       id: id ?? this.id,
@@ -74,6 +80,7 @@ class AnnouncementModel {
       category: category ?? this.category,
       createdAt: createdAt ?? this.createdAt,
       targetUid: targetUid ?? this.targetUid,
+      kosId: kosId ?? this.kosId,
     );
   }
 }

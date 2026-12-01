@@ -651,10 +651,6 @@ Future<void> showResidentCreateComplaintDialog(
 
 String _formatRegisteredUnit(UserModel resident, RoomModel? room) {
   final number = room?.roomNumber ?? resident.roomNumber ?? '-';
-  final floor = room?.floor;
-  if (floor != null && floor.isNotEmpty) {
-    return 'Kamar $number ($floor)';
-  }
   return 'Kamar $number';
 }
 

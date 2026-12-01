@@ -5,9 +5,7 @@ extension _OwnerBillsDialogs on _OwnerBillsScreenState {
     final formKey = GlobalKey<FormState>();
     String selectedBank = 'Bank Rakyat Indonesia (BRI)';
     final numberController = TextEditingController();
-    final holderController = TextEditingController(
-      text: widget.owner?.name ?? 'Hartono Wijaya',
-    );
+    final holderController = TextEditingController();
 
     const bankOptions = <String>[
       'Bank Central Asia (BCA)',

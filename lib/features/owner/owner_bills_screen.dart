@@ -9,11 +9,13 @@ import '../../core/utils/date_formatter.dart';
 import '../../core/utils/image_proof_helper.dart';
 import '../../models/bill_model.dart';
 import '../../models/kos_settings_model.dart';
+import '../../models/room_model.dart';
 import '../../models/user_model.dart';
 import '../../providers/announcements_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/bills_provider.dart';
 import '../../providers/kos_settings_provider.dart';
+import '../../providers/rooms_provider.dart';
 import 'owner_create_bill_dialog.dart';
 
 part 'widgets/owner_bills_header.dart';
@@ -26,6 +28,7 @@ class OwnerBillsScreen extends ConsumerStatefulWidget {
   const OwnerBillsScreen({
     super.key,
     this.owner,
+    this.kosId,
     this.kosName = 'Kos Saya',
     this.onNavigateTab,
     this.onEditProfile,
@@ -34,6 +37,7 @@ class OwnerBillsScreen extends ConsumerStatefulWidget {
   });
 
   final UserModel? owner;
+  final String? kosId;
   final String kosName;
   final ValueChanged<int>? onNavigateTab;
   final VoidCallback? onEditProfile;
@@ -222,9 +226,20 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
         );
     }
 
-    final bills =
+    final allRooms =
+        ref.watch(roomsStreamProvider).asData?.value ?? const <RoomModel>[];
+    final kosRoomIds = widget.kosId == null
+        ? null
+        : allRooms
+            .where((r) => r.kosId == widget.kosId)
+            .map((r) => r.id)
+            .toSet();
+    final allBills =
         ref.watch(ownerBillsStreamProvider).asData?.value ??
         const <BillModel>[];
+    final bills = kosRoomIds == null
+        ? allBills
+        : allBills.where((b) => kosRoomIds.contains(b.roomId)).toList();
 
     final pendingBills = bills
         .where((b) => b.status == BillStatuses.menungguVerifikasi)
@@ -257,7 +272,8 @@ class _OwnerBillsScreenState extends ConsumerState<OwnerBillsScreen> {
         foregroundColor: Colors.white,
         elevation: 3,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        onPressed: () => showOwnerCreateBillDialog(context, ref),
+        onPressed: () =>
+            showOwnerCreateBillDialog(context, ref, kosId: widget.kosId),
         icon: const Icon(Icons.add_rounded, size: 20),
         label: const Text(
           'Terbitkan Tagihan',

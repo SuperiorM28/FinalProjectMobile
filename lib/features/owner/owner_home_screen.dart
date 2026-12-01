@@ -490,11 +490,9 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
       );
     }
 
-    final pendingBillsCount = ref.watch(ownerPendingBillsBadgeProvider);
-    final activeComplaintsCount = ref.watch(ownerActiveComplaintsBadgeProvider);
-
     final roomsAsync = ref.watch(roomsStreamProvider);
     final billsAsync = ref.watch(ownerBillsStreamProvider);
+    final complaintsAsync = ref.watch(ownerComplaintsStreamProvider);
     if (roomsAsync.hasValue && billsAsync.hasValue) {
       final loadedRooms = roomsAsync.value!;
       final loadedBills = billsAsync.value!;
@@ -504,6 +502,26 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
         }
       });
     }
+
+    final currentKosRoomIds = (roomsAsync.asData?.value ?? const <RoomModel>[])
+        .where((r) => r.kosId == currentProperty.id)
+        .map((r) => r.id)
+        .toSet();
+    final pendingBillsCount = (billsAsync.asData?.value ?? const <BillModel>[])
+        .where(
+          (b) =>
+              currentKosRoomIds.contains(b.roomId) &&
+              b.status == BillStatuses.menungguVerifikasi,
+        )
+        .length;
+    final activeComplaintsCount =
+        (complaintsAsync.asData?.value ?? const <ComplaintModel>[])
+            .where(
+              (c) =>
+                  currentKosRoomIds.contains(c.roomId) &&
+                  c.status != ComplaintStatuses.selesai,
+            )
+            .length;
 
     final dashboardTab = _OwnerDashboardTab(
       owner: widget.owner,
@@ -531,6 +549,7 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
       ),
       OwnerBillsScreen(
         owner: widget.owner,
+        kosId: currentProperty.id,
         kosName: currentProperty.name,
         onNavigateTab: (index) => setState(() => _selectedTab = index),
         onEditProfile: () =>
@@ -541,6 +560,7 @@ class _OwnerHomeScreenState extends ConsumerState<OwnerHomeScreen> {
       ),
       OwnerComplaintsScreen(
         owner: widget.owner,
+        kosId: currentProperty.id,
         kosName: currentProperty.name,
         onNavigateTab: (index) => setState(() => _selectedTab = index),
         onEditProfile: () =>

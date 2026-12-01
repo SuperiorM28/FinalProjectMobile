@@ -494,7 +494,7 @@ class _RegisterKosFormSheetState extends State<_RegisterKosFormSheet> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                if (idx > 0)
+                                if (_roomTypes.length > 1)
                                   InkWell(
                                     onTap: () {
                                       setState(() {

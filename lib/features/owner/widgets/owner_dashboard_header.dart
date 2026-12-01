@@ -141,9 +141,18 @@ extension _OwnerDashboardHeader on _OwnerDashboardTab {
   void openNotificationsSheet(BuildContext context, WidgetRef ref) {
     final sig = ref.read(ownerNotificationSignatureProvider);
     ref.read(ownerSeenNotificationProvider.notifier).markSeen(sig);
-    final bills = ref.read(ownerBillsStreamProvider).asData?.value ?? const [];
+    final allRooms = ref.read(roomsStreamProvider).asData?.value ?? const [];
+    final kosRoomIds = allRooms
+        .where((r) => r.kosId == currentProperty.id)
+        .map((r) => r.id)
+        .toSet();
+    final bills = (ref.read(ownerBillsStreamProvider).asData?.value ?? const [])
+        .where((b) => kosRoomIds.contains(b.roomId))
+        .toList();
     final complaints =
-        ref.read(ownerComplaintsStreamProvider).asData?.value ?? const [];
+        (ref.read(ownerComplaintsStreamProvider).asData?.value ?? const [])
+            .where((c) => kosRoomIds.contains(c.roomId))
+            .toList();
 
     final List<_OwnerNotificationItem> items = [];
 

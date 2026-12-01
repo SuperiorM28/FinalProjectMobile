@@ -5,10 +5,12 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_statuses.dart';
 import '../../core/utils/image_proof_helper.dart';
 import '../../models/complaint_model.dart';
+import '../../models/room_model.dart';
 import '../../models/user_model.dart';
 import '../../providers/announcements_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/complaints_provider.dart';
+import '../../providers/rooms_provider.dart';
 
 part 'widgets/owner_complaint_card.dart';
 
@@ -16,6 +18,7 @@ class OwnerComplaintsScreen extends ConsumerStatefulWidget {
   const OwnerComplaintsScreen({
     super.key,
     this.owner,
+    this.kosId,
     this.kosName = 'Kos Saya',
     this.onNavigateTab,
     this.onEditProfile,
@@ -24,6 +27,7 @@ class OwnerComplaintsScreen extends ConsumerStatefulWidget {
   });
 
   final UserModel? owner;
+  final String? kosId;
   final String kosName;
   final ValueChanged<int>? onNavigateTab;
   final VoidCallback? onEditProfile;
@@ -229,9 +233,20 @@ class _OwnerComplaintsScreenState extends ConsumerState<OwnerComplaintsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final allRooms =
+        ref.watch(roomsStreamProvider).asData?.value ?? const <RoomModel>[];
+    final kosRoomIds = widget.kosId == null
+        ? null
+        : allRooms
+            .where((r) => r.kosId == widget.kosId)
+            .map((r) => r.id)
+            .toSet();
     final complaintsAsync = ref.watch(ownerComplaintsStreamProvider);
-    final firestoreItems =
+    final rawItems =
         complaintsAsync.asData?.value ?? const <ComplaintModel>[];
+    final firestoreItems = kosRoomIds == null
+        ? rawItems
+        : rawItems.where((c) => kosRoomIds.contains(c.roomId)).toList();
 
     final List<_ComplaintDisplayItem> allItems =
         _mapFirestoreComplaints(firestoreItems);
